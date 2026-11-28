@@ -17,6 +17,9 @@
 #include "screen.h"
 #include <fujinet-fuji.h>
 
+static bool isa_rom_present(void);
+static char isa_rom_drive_letter(int slot);
+
 char response[256];
 char deviceDriveLetters[8];
 bool install_tsr = false;
@@ -170,6 +173,15 @@ void system_refresh_drive_letters(void)
 
     memset((void *)deviceDriveLetters, 0, sizeof(deviceDriveLetters));
 
+    /* No FUJINET.SYS to ask, and asking DOS reads empty drives */
+    if (isa_rom_present())
+    {
+        for (unit = 0; unit < 8; unit++)
+            deviceDriveLetters[unit] = isa_rom_drive_letter(unit);
+        drive_letters_valid = true;
+        return;
+    }
+
     for (drive = 3; drive <= 26; drive++)
     {
         unit = find_drive_letter(drive);
@@ -178,6 +190,48 @@ void system_refresh_drive_letters(void)
     }
 
     drive_letters_valid = true;
+}
+
+/**
+ * @brief Whether the FujiNet ISA card's option ROM is in, in place of
+ *        FUJINET.SYS. Read from memory: calling INT F5h to ask would make
+ *        FUJINET.SYS wait out a timeout on a serial setup.
+ */
+static bool isa_rom_present(void)
+{
+    static const char name[] = "FUJIROM";
+    unsigned int segment = *(unsigned int far *)MK_FP(0, 0xF5 * 4 + 2);
+    const char far *header = MK_FP(segment, 0x0B);
+    int idx;
+
+    if (!segment)
+        return false;
+    for (idx = 0; idx < 7; idx++)
+        if (header[idx] != name[idx])
+            return false;
+    return true;
+}
+
+/**
+ * @brief The DOS drive letter the ISA card's ROM gave a device slot, or 0.
+ */
+static char isa_rom_drive_letter(int slot)
+{
+    static union REGS regs;
+    static struct SREGS sregs;
+    static unsigned char reply[2];
+
+    regs.h.al = 0xFF;           /* the ROM itself */
+    regs.h.ah = 'd';
+    regs.h.cl = (unsigned char)slot;
+    regs.h.dl = 0x40;
+    regs.h.dh = 0;
+    regs.x.di = sizeof(reply);
+    sregs.es = FP_SEG(reply);
+    regs.x.bx = FP_OFF(reply);
+    int86x(0xF5, &regs, &regs, &sregs);
+
+    return regs.h.al == 'C' ? (char)reply[1] : 0;
 }
 
 /**
