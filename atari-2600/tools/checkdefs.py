@@ -55,6 +55,7 @@ PAIRS = {
     "FH_TCHR": "FN_HOT_TCHR",
     "FH_TEND": "FN_HOT_TEND",
     "FNPLNL":  "FN_B_PATHLEN",
+    "FNBLTG":  "FN_B_BLITGEN",
     "FP_TXRAW": "FN_PATH_TXRAW",
     "FNTAIL":  "FN_FIXED_TAIL",
     "FH_PATHC": "FN_HOT_PATH_CH",

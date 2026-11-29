@@ -21,12 +21,12 @@ CFGOTO  EQU     FNTAIL
 ; The rest of the tail's entry points, for the same reason. config.asm ORGs
 ; each one at its equate and fails the build if the routine before it runs
 ; into it.
-SNDPOL  EQU     $1F27           ; FNGO's spin: a sound tick once a frame's time
-SNDERR  EQU     $1F50           ; play the error beep
-SNDMNU  EQU     $1F54           ; play the menu's two-tone
-SNDCUE  EQU     $1F56           ; play cue A
-SNDKEY  EQU     $1F6A           ; a click for input mask A; A is preserved
-VBTAIL  EQU     $1F7C           ; the frame's blanking work, then VBLANK off
+SNDPOL  EQU     $1F2A           ; FNGO's spin: a sound tick once a frame's time
+SNDERR  EQU     $1F53           ; play the error beep
+SNDMNU  EQU     $1F57           ; play the menu's two-tone
+SNDCUE  EQU     $1F59           ; play cue A
+SNDKEY  EQU     $1F6D           ; a click for input mask A; A is preserved
+VBTAIL  EQU     $1F7F           ; the frame's blanking work, then VBLANK off
 
 ; Cue offsets into the tail's SNDTAB, checked there.
 CUETIK  EQU     1               ; a stick step

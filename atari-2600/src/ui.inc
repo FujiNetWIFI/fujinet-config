@@ -35,8 +35,7 @@ UICELL: sta     FNRSEL+FH_BLTSL         ; the character
         sta     FNRSEL+FH_BLTDH
         sta     FNRSEL+FH_BLTCN         ; unused by this transform
         lda     #FB_TCELL
-        sta     FNRSEL+FH_BLTGO
-        rts
+        jmp     FNBGO
 
 ; ---------------------------------------------------------------------------
 ; UIGUT -- move a list's cursor gutter: blank column 0 of row A, then mark

@@ -192,7 +192,7 @@ EDT9:   rts
 ; 63-character passphrase shows its end and a short one sits left-aligned.
 ; FN_BLIT_PATH space-fills past the end, so a value that just got shorter
 ; leaves no debris.
-EDVAL:  lda     FNPLNL
+EDVAL:  lda     CFELEN          ; FNPLNL lags a SEED the cart defers (fw #2541)
         sec
         sbc     #EDGCOLS
         bcs     EDV1
@@ -207,8 +207,7 @@ EDV1:   sta     FNRSEL+FH_BLTSL
         lda     #EDGCOLS
         sta     FNRSEL+FH_BLTCN
         lda     #FB_PATH
-        sta     FNRSEL+FH_BLTGO
-        rts
+        jmp     FNBGO
 
 ; ---------------------------------------------------------------------------
 ; EDLEN -- "LEN nn/mm", so a field that is full says why it stopped taking
