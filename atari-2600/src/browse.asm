@@ -393,7 +393,7 @@ DRP1:   sta     FNRSEL+FH_BLTSL
         lda     #FNTCOL
         sta     FNRSEL+FH_BLTCN
         lda     #FB_PATH
-        sta     FNRSEL+FH_BLTGO
+        jsr     FNBGO
 
         jsr     ODIR
         bne     DRBAD

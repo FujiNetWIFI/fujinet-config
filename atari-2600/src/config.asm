@@ -50,6 +50,11 @@ CUE     MACRO   OFF
 ; is $80 and X is a bank number, so the index cannot carry, which means the
 ; dummy read that STA abs,X always performs lands on the same address as the
 ; write. One parked access, and a bank op ignores its data anyway.
+;
+; It also resets the stack: banks leave from inside APPVBL and never return,
+; so each switch would otherwise strand a return address on it.
+        ldx     #$FF
+        txs
         tax
         sta     FNRSEL+FH_BANK,x
         jmp     $1000
@@ -221,6 +226,11 @@ CFCL2:  txa
 ; decides whether there is anything to do. On a FujiNet that is already
 ; associated -- which is the common case -- it issues two commands and leaves
 ; for the hosts screen without drawing anything.
+        ; FNENDR and FNBGO wait only while no transaction is out, judged by
+        ; FNACKS = FNSEQ. The cart keeps ACKSEQ across a console reset.
+        lda     FNACKS
+        sta     FNSEQ
+
         lda     #BANKWIF
         jmp     CFGOTO
 

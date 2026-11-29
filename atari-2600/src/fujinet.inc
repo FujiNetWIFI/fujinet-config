@@ -29,6 +29,7 @@ FNBBNK  EQU     $1F0E           ; the live bank
 FNBFLG  EQU     $1F0F           ; bit0 armed, bit1 claim honoured
 FNPLNL  EQU     $1F17           ; path buffer length, little-endian
 FNPLNH  EQU     $1F18
+FNBLTG  EQU     $1F19           ; bumped once a blit has landed
 
 ; ---------------- console -> cart, write-only ----------------
 ; NEVER READ THESE PAGES. The cart does not drive them -- not driving them is
@@ -141,6 +142,8 @@ FNENOC  EQU     $FD             ; no cartridge answered at all -- deliberately
 
 ; ---------------- zero page ----------------
 FNSEQ   EQU     $80             ; the sequence we are waiting for
+FNGEN   EQU     $81             ; FNENDR/FNBGO: the generation before the store
+FNGCNT  EQU     $82             ;   ... and the bound on the wait for its change
 FNCNT   EQU     $83             ; timeout quanta remaining
 FNDEV   EQU     $86             ; transaction setup, read by FNBEG
 FNCMD   EQU     $87

@@ -371,8 +371,7 @@ PATHRW: sta     FNRSEL+FH_BLTDL
         lda     #FNTCOL
         sta     FNRSEL+FH_BLTCN
         lda     #FB_PATH
-        sta     FNRSEL+FH_BLTGO
-        rts
+        jmp     FNBGO
 
 SHOWERR: jsr    SNDERR
         lda     #CPROWE

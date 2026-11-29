@@ -160,10 +160,47 @@ FNACK1: lda     #FNEOK
 FNROWA: sta     FNRSEL+FH_TROW
         rts
 
-; FNENDR -- render the composed row.
-FNENDR: lda     #0
+; FNENDR -- render the composed row. A = 0; X and Y are kept.
+;
+; The real cart has one row slot and one blit slot, served later by core0, so
+; a second request before core0 serves the first loses the first. MAME and
+; Stella render inside the store and hide it. Wait for FN_B_TEXTGEN (bit 7
+; flips) or FN_B_BLITGEN (a counter), bounded, and not while a transaction
+; is out: core0 serves nothing until it ends.
+FNENDR: lda     FNBTXG
+        sta     FNGEN
+        lda     #0
         sta     FNRSEL+FH_TEND
+FNGWAIT: lda    FNACKS
+        cmp     FNSEQ
+        bne     FNGW9
+        lda     #0
+        sta     FNGCNT
+FNGW1:  lda     FNBTXG
+        eor     FNGEN
+        bmi     FNGW9
+        dec     FNGCNT
+        bne     FNGW1
+FNGW9:  lda     #0
         rts
+
+; FNBGO -- fire the latched blit with transform A, and wait for it to land.
+FNBGO:  pha
+        lda     FNBLTG
+        sta     FNGEN
+        pla
+        sta     FNRSEL+FH_BLTGO
+        lda     FNACKS
+        cmp     FNSEQ
+        bne     FNGW9
+        lda     #0
+        sta     FNGCNT
+FNBW1:  lda     FNBLTG
+        cmp     FNGEN
+        bne     FNGW9
+        dec     FNGCNT
+        bne     FNBW1
+        beq     FNGW9           ; always
 
 ; FNCLS -- blank every text row.
 ;
@@ -203,9 +240,7 @@ FNRR1:  lda     FNRPLY,x
         inx
         dey
         bne     FNRR1
-FNRR2:  lda     #0
-        sta     FNRSEL+FH_TEND
-        rts
+FNRR2:  jmp     FNENDR
         ENDIF
 
 ; FNRSTR -- render the NUL-terminated string at FNPTRL/FNPTRH into text row A.
@@ -217,9 +252,7 @@ FNRS1:  lda     (FNPTRL),y
         iny
         cpy     #FNTCOL
         bne     FNRS1
-FNRS2:  lda     #0
-        sta     FNRSEL+FH_TEND
-        rts
+FNRS2:  jmp     FNENDR
 
 ; FNHEX -- render A as two hex digits into the row being composed.
 FNHEX:  pha
