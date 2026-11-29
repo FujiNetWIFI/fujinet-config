@@ -42,6 +42,8 @@ typedef struct {
 
 int  find_drive_letter(int drive);
 void system_refresh_drive_letters(void);
+bool system_fujinet_present(void);
+bool system_isa_rom_present(void);
 
 void install_tsr_now(void);
 void system_load_tsr_setting(void);

@@ -17,6 +17,10 @@
 #include "system.h"
 #include "debug.h"
 #include "input.h"
+#ifdef BUILD_MSDOS
+#include <stdio.h>
+#include <stdlib.h>
+#endif
 
 State state;
 bool backToFiles=false;
@@ -24,6 +28,12 @@ bool backFromCopy=false;
 
 void setup(void)
 {
+#ifdef BUILD_MSDOS
+  if (!system_fujinet_present()) {
+    puts("No FujiNet: load FUJINET.SYS or fit the FujiNet ISA card.");
+    exit(1);
+  }
+#endif
   screen_init();
 #ifdef BUILD_MSDOS
   system_load_tsr_setting();
