@@ -17,7 +17,6 @@
 #include "screen.h"
 #include <fujinet-fuji.h>
 
-static bool isa_rom_present(void);
 static char isa_rom_drive_letter(int slot);
 
 char response[256];
@@ -174,7 +173,7 @@ void system_refresh_drive_letters(void)
     memset((void *)deviceDriveLetters, 0, sizeof(deviceDriveLetters));
 
     /* No FUJINET.SYS to ask, and asking DOS reads empty drives */
-    if (isa_rom_present())
+    if (system_isa_rom_present())
     {
         for (unit = 0; unit < 8; unit++)
             deviceDriveLetters[unit] = isa_rom_drive_letter(unit);
@@ -197,7 +196,7 @@ void system_refresh_drive_letters(void)
  *        FUJINET.SYS. Read from memory: calling INT F5h to ask would make
  *        FUJINET.SYS wait out a timeout on a serial setup.
  */
-static bool isa_rom_present(void)
+bool system_isa_rom_present(void)
 {
     static const char name[] = "FUJIROM";
     unsigned int segment = *(unsigned int far *)MK_FP(0, 0xF5 * 4 + 2);
@@ -210,6 +209,22 @@ static bool isa_rom_present(void)
         if (header[idx] != name[idx])
             return false;
     return true;
+}
+
+/**
+ * @brief Whether INT F5h points at anything. Neither FUJINET.SYS nor the ISA
+ *        card's ROM loaded leaves it null or at the BIOS's IRET, and calling
+ *        through a null vector runs the vector table as code.
+ */
+bool system_fujinet_present(void)
+{
+    unsigned int far *vector = (unsigned int far *)MK_FP(0, 0xF5 * 4);
+    unsigned int offset = vector[0];
+    unsigned int segment = vector[1];
+
+    if (!segment && !offset)
+        return false;
+    return *(unsigned char far *)MK_FP(segment, offset) != 0xCF;   /* IRET */
 }
 
 /**

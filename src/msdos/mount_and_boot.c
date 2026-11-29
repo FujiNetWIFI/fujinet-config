@@ -32,6 +32,12 @@ void mount_and_boot_lobby(void)
   screen_end();
   puts("Loading Lobby...");
 
+  if (system_isa_rom_present()) {
+    /* No DOS to run it from: the card's ROM boots slot 1 when we exit. */
+    fuji_set_boot_mode(FUJI_BOOT_MODE_LOBBY);
+    exit(0);
+  }
+
   lobby_drive = deviceDriveLetters[0];
 
   fuji_set_boot_mode(FUJI_BOOT_MODE_LOBBY);
