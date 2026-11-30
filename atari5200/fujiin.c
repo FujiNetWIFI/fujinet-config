@@ -11,6 +11,7 @@
 #define PADDL0     REG(0x11)    /* stick X, 0-228, 114 at rest */
 #define PADDL1     REG(0x12)    /* stick Y */
 #define TRIG0      REG(0xC010)  /* top fire: 0 while held */
+#define CONSOL     REG(0xC01F)
 #define SKSTAT     REG(0xE80F)  /* bit 3 clear: the lower fire button */
 
 /* Past these the stick is pushed; between them it is at rest. */
@@ -29,6 +30,10 @@ static unsigned char hold;
 
 void in_init(void)
 {
+    /* Bit 2 powers the sticks' pots, which the crt0 cleared: without it a
+     * real console reads them as held down (emulators don't care). Bits 0-1
+     * select controller 1. */
+    CONSOL = 0x04;
     fuji_a5200_key = 0;
 }
 

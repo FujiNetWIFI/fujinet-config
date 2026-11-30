@@ -1,3 +1,7 @@
+## 2026-11-30
+
+* [Atari 5200] - The joystick works on a real console; it read as held down.
+
 ## 2026-11-27
 
 * [TRS-80 Model I] - CONFIG for the FujiNet Model I card: hosts, drives, WiFi, the card's RAM, disk and RS-232 settings, and Mount & Boot from slot 1.
