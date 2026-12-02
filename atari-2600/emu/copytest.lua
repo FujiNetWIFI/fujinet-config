@@ -13,6 +13,7 @@ local font = require("vcsfont")
 
 local T_BASE, T_PLANE_LEN, T_CELL_H, T_COLS = 0x1800, 0x80, 6, 12
 local ROW0, NROWS, MNROW0 = 2, 14, 12
+local LBROW = ROW0 + 8                          -- GAME LOBBY, under the slots
 local WANT = "SOAK2K.BIN"
 
 local sp, phase, waited, fails = nil, "boot", 0, 0
@@ -108,6 +109,9 @@ _G._copytest = emu.add_machine_frame_notifier(function()
         if pump() and waited > 700 then
             if not read_row(0):find("COPY TO") then
                 dump("marking a source did not put the hosts screen in copy livery")
+                phase = "done"
+            elseif read_row(LBROW):gsub("%s", "") ~= "" then
+                dump("the destination picker shows a row under the slots")
                 phase = "done"
             else
                 print("PASS: the source is marked and the hosts screen says COPY TO")

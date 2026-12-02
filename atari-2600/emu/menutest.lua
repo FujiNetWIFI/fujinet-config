@@ -108,9 +108,7 @@ _G._menutest = emu.add_machine_frame_notifier(function()
                 dump("the second menu item is not ' RENAME'")
             elseif not row_is(MNROW0 + 2, " WIFI") then
                 dump("the third menu item is not ' WIFI'")
-            elseif not row_is(MNROW0 + 3, " LOBBY") then
-                dump("the fourth menu item is not ' LOBBY'")
-            elseif not row_is(MNROW0 + 4, "") then
+            elseif not row_is(MNROW0 + 3, "") then
                 dump("the rows past the last item were not blanked")
             else
                 print("PASS: SELECT opens the menu")
@@ -124,7 +122,7 @@ _G._menutest = emu.add_machine_frame_notifier(function()
                function() switch("Select Game", false) end, 10) then
             if row_is(MNROW0 - 1, "ACTIONS") then
                 dump("SELECT did not close the menu")
-            elseif not row_is(MNROW0, " SD") and not row_is(MNROW0, "") then
+            elseif not row_is(MNROW0, "SEL=MENU") then
                 -- The planes survive a bank switch and a menu overlay, so a
                 -- closed menu that is not painted over stays on screen. This
                 -- caught a stray "LOBBY" sitting under the wifi list.

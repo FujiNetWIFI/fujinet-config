@@ -9,7 +9,7 @@
 ; FIRE mounts the slot, points the cartridge's working directory at "/", and
 ; enters the browser. SELECT opens the action menu (see menu.asm), which is
 ; how everything the Intellivision reaches with a keypad digit is reached
-; here.
+; here. A ninth row, GAME LOBBY, boots the lobby; a pending copy hides it.
 
         CPU     6502
         INCLUDE "vcs.inc"
@@ -19,6 +19,9 @@ FNLPATH EQU     1
 
         INCLUDE "fujinet.inc"
         INCLUDE "cfgdefs.inc"
+
+LBROW   EQU     NHOSTS          ; the cursor index of the GAME LOBBY row
+ROWHNT  EQU     ROW0+NHOSTS+2   ; the hint, a blank row under the lobby
 
         ORG     $1000
 
@@ -66,7 +69,21 @@ STCOLD: lda     #0
         sta     CFSEL
         sta     CFDEPTH
 
-STCHK:  jsr     FNCHK
+; The list is the eight slots and the lobby row, which the copy destination
+; picker leaves out. A cursor left past the end goes back to the top.
+STCHK:  ldx     #NHOSTS+1
+        lda     CFCOPY
+        cmp     #CP_MARK
+        bne     STCNT
+        dex
+STCNT:  stx     CFCNT
+        cpx     CFSEL
+        beq     STTOP
+        bcs     STFNC
+STTOP:  lda     #0
+        sta     CFSEL
+
+STFNC:  jsr     FNCHK
         beq     HAVE
         lda     #FNENOC
         sta     CFERR
@@ -88,7 +105,7 @@ AVLIST: lda     CFKEY
         lda     CFSEL
         clc
         adc     #1
-        cmp     #NHOSTS
+        cmp     CFCNT
         bcs     AVDONE
         sta     CFSEL
         jmp     AVCUR
@@ -194,14 +211,12 @@ DRWT2:  lda     #0
 
         jsr     RDHOST
         bne     DRBAD
-        lda     #NHOSTS
-        sta     CFCNT
         jsr     DRAWL
         lda     #(THINT)&$FF
         sta     FNPTRL
         lda     #(THINT)>>8
         sta     FNPTRH
-        lda     #ROW0+NHOSTS+1
+        lda     #ROWHNT
         jsr     FNRSTR
         lda     #0
         rts
@@ -209,7 +224,8 @@ DRBAD:  jsr     SHOWERR
         lda     #1
         rts
 
-; DRAWL -- the eight list rows, from the reply window still in place.
+; DRAWL -- the eight slot rows, from the reply window still in place, then
+; the lobby row when CFCNT has room for it.
 DRAWL:  ldx     #0
 DRL1:   stx     CFWANT
         txa
@@ -251,11 +267,33 @@ DRLEND: jsr     FNENDR
         inx
         cpx     #NHOSTS
         bcc     DRL1
-        rts
+
+        cpx     CFCNT
+        bcs     DRLX            ; a copy is pending: no lobby row
+        lda     #ROW0+LBROW
+        jsr     FNROWA
+        lda     #' '
+        ldx     CFSEL
+        cpx     #LBROW
+        bne     DRLLC
+        lda     #'>'
+DRLLC:  sta     FNRSEL+FH_TCHR
+        lda     #(TLOBBY)&$FF
+        sta     FNPTRL
+        lda     #(TLOBBY)>>8
+        sta     FNPTRH
+        jsr     PUTSTR
+        jsr     FNENDR
+DRLX:   rts
 
 ; ---------------------------------------------------------------------------
-; PICK -- mount the selected host and enter the browser.
-PICK:   lda     #2
+; PICK -- mount the selected host and enter the browser, or boot the lobby.
+; The lobby row goes first: its slot * 32 would wrap to slot 0's name.
+PICK:   lda     CFSEL
+        cmp     #LBROW
+        bne     PICK0
+        jmp     LOBBY           ; does not return on success
+PICK0:  lda     #2
         sta     VBLANK
 
         ; Refuse an empty slot. The name is in the reply window from the last
@@ -347,7 +385,11 @@ MNDISP: cmp     #0
 
 MNDS1:  cmp     #1
         bne     MNDS2
-        jmp     RENAME          ; does not return
+        lda     CFSEL           ; the lobby row is not a slot to rename
+        cmp     #LBROW
+        bne     MNDS1R
+        jmp     SNDERR
+MNDS1R: jmp     RENAME          ; does not return
 
 MNDS2:  cmp     #2
         bne     MNDS3
@@ -359,13 +401,10 @@ MNDS2:  cmp     #2
         lda     #BANKWIF
         jmp     CFGOTO          ; does not return
 
-MNDS3:  cmp     #3
-        bne     MNDS9
-        jmp     LOBBY           ; does not return on success
-MNDS9:  rts
+MNDS3:  rts
 
 ; ---------------------------------------------------------------------------
-; LOBBY -- boot the Game Lobby.
+; LOBBY -- boot the Game Lobby, from FIRE on the GAME LOBBY row.
 ;
 ; The lobby is a ROM on a particular TNFS host, so this is not a new mechanism
 ; at all: find that host among the eight slots, mount it the ordinary way,
@@ -448,7 +487,22 @@ LBP2:   lda     #BT_GO
         lda     #BANKBOT
         jmp     CFGOTO          ; does not return
 
-LBBAD:  jsr     SHOWERR
+; A failed call leaves its reply in the window, and a rename writes the window
+; back as the slots: re-read them, and put the cursor back on the lobby row.
+LBBAD:  lda     CFERR
+        pha
+        lda     CFSTEP
+        pha
+        lda     #LBROW
+        sta     CFSEL
+        jsr     RDHOST
+        bne     LBBAD2
+        jsr     DRAWL
+LBBAD2: pla
+        sta     CFSTEP
+        pla
+        sta     CFERR
+        jsr     SHOWERR
         lda     #0
         sta     VBLANK
         rts
@@ -572,20 +626,20 @@ WRHE:   lda     #2
         sta     CFSTEP
 WRHOK:  rts
 
-; The lobby's host and ROM. ONE literal each, so there is one place to correct
-; when the path on the server is confirmed -- the Intellivision uses
-; ec.tnfs.io + /intv/lobby.rom, and this is the 2600's equivalent.
+; The lobby's host and ROM: TNFS://ec.tnfs.io/atari2600/lobby.a26.
 LBHOST: DB      "ec.tnfs.io",0
 LBHLEN  EQU     10
-LBPATH: DB      "/a2600/lobby.bin",0
+LBPATH: DB      "/atari2600/lobby.a26",0
 
 TTITLE: DB      "FN HOSTS",0
 TCOPYT: DB      "COPY TO",0
 TEMPTY: DB      "(EMPTY)",0
 THINT:  DB      "SEL=MENU",0
+TLOBBY: DB      "GAME LOBBY",0
 
-; Row colours for the kernel: the hint sits under the eight slots.
-        RCOLS   ROWERR,ROW0+NHOSTS+1
+; Row colours for the kernel: the hint sits under the eight slots and the
+; lobby row.
+        RCOLS   ROWERR,ROWHNT
 
         INCLUDE "fujilib.inc"
         INCLUDE "fujidisp.inc"
