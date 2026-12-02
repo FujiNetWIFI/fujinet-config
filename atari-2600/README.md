@@ -66,7 +66,7 @@ held in the cartridge. The console holds a cursor and a handful of flags.
 
 | Bank | Screen | Keys |
 |---|---|---|
-| 0 | Host slots | ↑↓ move, FIRE mount and browse, SELECT menu |
+| 0 | Host slots | ↑↓ move, FIRE mount and browse (on GAME LOBBY, boot the lobby), SELECT menu |
 | 1 | Browser | ↑↓ move, ←→ page, ← at page 0 goes up, FIRE descend or boot, SELECT menu |
 | 2 | Adapter info, and the copy | FIRE or SELECT back; the copy returns by itself or on FIRE |
 | 3 | Keyboard | ↑↓←→ move the grid, FIRE type, SELECT menu |
@@ -85,8 +85,10 @@ rename, filter, copy and up-a-level with a twelve-key keypad; this console has
 three buttons and twelve columns to name anything in. A chord or a long press
 would fit, but neither prints itself, and on a console with no manual an
 undiscoverable binding is the same as no binding. The hosts menu carries INFO,
-RENAME, WIFI and LOBBY; the browser's carries UP DIR, FILTER, INFO, COPY and
-COPY HERE; the keyboard's carries ACCEPT, CANCEL and CLEAR.
+RENAME and WIFI; the browser's carries UP DIR, FILTER, INFO, COPY and
+COPY HERE; the keyboard's carries ACCEPT, CANCEL and CLEAR. The lobby needs no
+menu: it is a GAME LOBBY row under the eight slots, as on the 5200, and boots
+`ec.tnfs.io/atari2600/lobby.a26`.
 
 ## The keyboard
 
@@ -139,12 +141,6 @@ not a served image, so the flag would only unmount device slot 0 — which
 
 ## Known limitations
 
-- **The Game Lobby has no content yet.** `ec.tnfs.io` serves `APPLE2/ ATARI/
-  C64/ COCO/ INTV/ MSDOS/ UTILS/` and no 2600 directory. The client follows the
-  family convention and asks for `/a2600/lobby.bin` (the Intellivision uses
-  `/intv/lobby.rom`); it mounts the host and claims a slot correctly, and will
-  boot as soon as that directory exists. The path is one literal in
-  `src/hosts.asm`.
 - **The WiFi list is capped at twelve** with no paging, as on the Intellivision.
 
 ## Tests
@@ -166,7 +162,8 @@ lossy and would fail on real filenames.
 Most need longer than `run.sh`'s default ten emulated seconds (`SECS=300`).
 `pagetest`, `scrolltest` and `copytest` need a `SOAK/` folder of `.bin`/`.cfg` pairs on host
 slot 0. They write to a real FujiNet: `lobbytest` puts back the slot it
-claims, `copytest` leaves `soak2k.bin` in the root for the shell to delete, and
+claims only when the boot fails (once the lobby runs it sends no input),
+`copytest` leaves `soak2k.bin` in the root for the shell to delete, and
 `accepttest` assumes slot 3 is empty and leaves it empty.
 
 The raster check is `$FN2600/emu/dispcheck.py`, which treats anything brighter

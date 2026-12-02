@@ -1,3 +1,7 @@
+## 2026-12-02
+
+* [Atari 2600] - The Game Lobby is a row under the host slots, and boots from ec.tnfs.io/atari2600/lobby.a26.
+
 ## 2026-11-30
 
 * [Atari 5200] - The joystick works on a real console; it read as held down.

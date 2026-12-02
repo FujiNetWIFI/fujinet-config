@@ -160,14 +160,13 @@ MNKNO:  lda     #MNNONE
 ; in MNTBL the labels start. Eleven usable columns, because column zero is the
 ; cursor gutter.
 MNBANK: DB      BANKHST,BANKDIR,BANKEDT
-MNCNTT: DB      4,5,3
+MNCNTT: DB      3,5,3
 MNSTRT: DB      0,MNB-MNTBL,MNE-MNTBL
 
 MNTITL: DB      "ACTIONS",0
 MNTBL:  DB      "INFO",0
         DB      "RENAME",0
         DB      "WIFI",0
-        DB      "LOBBY",0
 MNB:    DB      "UP DIR",0
         DB      "FILTER",0
         DB      "INFO",0
