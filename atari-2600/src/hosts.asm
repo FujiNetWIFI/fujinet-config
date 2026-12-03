@@ -107,7 +107,6 @@ AVLIST: lda     CFKEY
         adc     #1
         cmp     CFCNT
         bcs     AVDONE
-        sta     CFSEL
         jmp     AVCUR
 AV1:    lda     CFKEY
         and     #IN_UP
@@ -116,7 +115,6 @@ AV1:    lda     CFKEY
         beq     AVDONE
         sec
         sbc     #1
-        sta     CFSEL
         jmp     AVCUR
 AV2:    lda     CFKEY
         and     #IN_SEL
@@ -131,11 +129,16 @@ AV3:    lda     CFKEY
         jmp     PICK
 AVDONE: rts
 
-; Moving the cursor redraws the two rows that changed and nothing else. The
-; names are still sitting in the cartridge's reply window -- READ_HOST_SLOTS
-; has not been re-issued -- so this costs no round trip and no RAM.
-AVCUR:  jsr     DRAWL
-        rts
+; AVCUR -- move the cursor to A: blank the old '>' and draw the new one, two
+; cell blits. Recomposing the rows does not fit in the vertical blank.
+AVCUR:  ldy     CFSEL
+        sta     CFSEL
+        clc
+        adc     #ROW0
+        tax                     ; the row to mark
+        tya
+        adc     #ROW0           ; the row to clear; carry is still clear
+        jmp     UIGUT
 
 ; ---------------------------------------------------------------------------
 ; MHOST -- MOUNT_HOST(CFHOST). Shared by the slot picker and the lobby, which
@@ -641,6 +644,7 @@ TLOBBY: DB      "GAME LOBBY",0
 ; lobby row.
         RCOLS   ROWERR,ROWHNT
 
+        INCLUDE "ui.inc"
         INCLUDE "fujilib.inc"
         INCLUDE "fujidisp.inc"
 
