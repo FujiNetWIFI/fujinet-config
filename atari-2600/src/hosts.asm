@@ -28,9 +28,7 @@ ROWHNT  EQU     ROW0+NHOSTS+2   ; the hint, a blank row under the lobby
 ; Entered from CFGOTO with the gate already open and the zero page already
 ; cleared by CFCOLD -- but NOT on a return from another bank, so nothing here
 ; may assume a zeroed variable it did not set itself.
-START:  lda     #2
-        sta     VBLANK
-        lda     #0
+START:  lda     #0
         sta     CFERR
         sta     CFSTEP
 
@@ -90,10 +88,8 @@ STFNC:  jsr     FNCHK
         jmp     SHOWN
 
 HAVE:   jsr     DRAW
-SHOWN:  lda     #0
-        sta     VBLANK
-        jsr     DINIT
-        jmp     DLOOP
+SHOWN:  jsr     DINIT
+        jmp     DLRUN
 
 ; ---------------------------------------------------------------------------
 APPVBL: jsr     INREPT
@@ -296,12 +292,10 @@ PICK:   lda     CFSEL
         cmp     #LBROW
         bne     PICK0
         jmp     LOBBY           ; does not return on success
-PICK0:  lda     #2
-        sta     VBLANK
 
         ; Refuse an empty slot. The name is in the reply window from the last
         ; READ_HOST_SLOTS, which nothing has disturbed.
-        lda     CFSEL
+PICK0:  lda     CFSEL
         asl     a
         asl     a
         asl     a
@@ -310,8 +304,6 @@ PICK0:  lda     #2
         tax
         lda     FNRPLY,x
         bne     PICK1
-        lda     #0
-        sta     VBLANK
         rts                     ; nothing mounted, nothing said: the row
                                 ;   already reads (EMPTY)
 PICK1:  lda     CFSEL
@@ -336,10 +328,7 @@ PICK1:  lda     CFSEL
 
 PICKB:  lda     #2
         sta     CFSTEP
-        jsr     SHOWERR
-        lda     #0
-        sta     VBLANK
-        rts
+        jmp     SHOWERR
 
 ; ---------------------------------------------------------------------------
 ; PUTSTR -- append the string at FNPTRL/H to the row being composed.
@@ -415,10 +404,7 @@ MNDS3:  rts
 ; only wrinkle is that the host may not be in the slots yet, in which case the
 ; last one is claimed for it -- the same thing every sibling port does, and
 ; the reason it is the LAST slot is that it is the least likely to be in use.
-LOBBY:  lda     #2
-        sta     VBLANK
-
-        lda     #0
+LOBBY:  lda     #0
         sta     CFTMPB          ; slot being examined
 LBS1:   lda     CFTMPB          ; reply offset = slot * HOSTSLN
         asl     a
@@ -505,10 +491,7 @@ LBBAD2: pla
         sta     CFSTEP
         pla
         sta     CFERR
-        jsr     SHOWERR
-        lda     #0
-        sta     VBLANK
-        rts
+        jmp     SHOWERR
 
 LOWER:  cmp     #'A'
         bcc     LOW9

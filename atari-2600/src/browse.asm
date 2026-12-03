@@ -30,9 +30,7 @@
 
         ORG     $1000
 
-START:  lda     #2
-        sta     VBLANK
-        lda     #0
+START:  lda     #0
         sta     CFERR
         sta     CFSTEP
 
@@ -79,10 +77,8 @@ STSETF: sta     CFFLAG
         sta     CFSEL
 
 STDRAW: jsr     DRAW
-        lda     #0
-        sta     VBLANK
         jsr     DINIT
-        jmp     DLOOP
+        jmp     DLRUN
 
 ; ---------------------------------------------------------------------------
 APPVBL: jsr     INREPT
@@ -163,12 +159,7 @@ AVMOVE: lda     CFSEL
         adc     #ROW0
         jmp     UIGUT
 
-AVRE:   lda     #2              ; blank while we talk; a listing is many round
-        sta     VBLANK          ;   trips and the frame will not finish
-        jsr     DRAW
-        lda     #0
-        sta     VBLANK
-        rts
+AVRE:   jmp     DRAW
 
 ; ---------------------------------------------------------------------------
 ; GOUP -- back up a level, or back to the host screen from the root.
@@ -595,13 +586,7 @@ SCTICK: lda     CFMLEN
         jsr     BITOF
         and     CFCUT,x
         beq     SCOFF
-        lda     #2              ; blank while we talk, as PICK does
-        sta     VBLANK
         jsr     WALK
-        php
-        lda     #0
-        sta     VBLANK
-        plp
         bne     SCOFF
         jsr     NMLEN
         cpx     #FNTCOL
@@ -642,9 +627,7 @@ SCDRAW: jmp     SCROW
 ; The name is not in RAM, so the directory is re-opened and re-read up to the
 ; selection. What comes back is examined IN THE REPLY WINDOW: a trailing "/"
 ; means a folder.
-PICK:   lda     #2
-        sta     VBLANK
-        jsr     WALK
+PICK:   jsr     WALK
         beq     PKGOT
         jmp     PKBAD
 
@@ -670,10 +653,7 @@ PKDIR:  ldx     #0
         lda     #0
         sta     CFPAGE
         sta     CFSEL
-        jsr     DRAW
-        lda     #0
-        sta     VBLANK
-        rts
+        jmp     DRAW
 
 ; ---- boot ------------------------------------------------------------------
 ; The filename is appended to the working directory, so buffer 0 now holds the
@@ -711,10 +691,7 @@ PKMARK: lda     #FP_SEED        ; scratch <- buffer 0, the full path
         lda     #BANKHST        ; pick a destination host
         jmp     CFGOTO          ; does not return
 
-PKBAD:  jsr     SHOWERR
-        lda     #0
-        sta     VBLANK
-        rts
+PKBAD:  jmp     SHOWERR
 
 ; ---------------------------------------------------------------------------
 ; MNDISP -- the browser's actions.

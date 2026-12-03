@@ -60,18 +60,11 @@ CUE     MACRO   OFF
         jmp     $1000
 
 ; ---------------------------------------------------------------------------
-; SNDPOL -- FNGO calls this while it spins. No frames are drawn while a
-; transaction is out, so without it a cue would hold its note for the whole
-; round trip. The RIOT timer stands in for the frame. Preserves Y.
-        AT      SNDPOL
-        bit     TIMINT
-        bpl     SNDRTS
-        lda     #19             ; 19 * 1024 cycles: about a frame
-        sta     T1024T
-
-; SNDTIK -- one frame of sound, on TIA channel 0. AUDV0 is written every time,
-; so nothing can leave a tone running. Preserves Y.
-SNDTIK: dec     SNDDUR
+; SNDTIK -- one frame of sound, on TIA channel 0, from VBTAIL or a blank
+; frame. AUDV0 is written every time, so nothing can leave a tone running.
+; Preserves Y.
+        AT      SNDTIK
+        dec     SNDDUR
         bpl     SKV
         ldx     SNDPTR
         lda     SNDTAB,x
@@ -193,6 +186,7 @@ CFCL1:  dex                     ;   leave SP at $FF
 
         lda     #2
         sta     VBLANK          ; blanked until a bank starts its display
+        sta     TIM1T           ; run the frame timer out, so frames start now
 
 ; The gate is opened here, inline, because CFGOTO needs it: banking is a
 ; control-page op and the control page is dead until an ordered pair of stores

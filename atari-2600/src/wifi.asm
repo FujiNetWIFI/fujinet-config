@@ -43,9 +43,7 @@ WSWAIT  EQU     120             ; frames between them
 
         ORG     $1000
 
-START:  lda     #2
-        sta     VBLANK
-        lda     #0
+START:  lda     #0
         sta     CFERR
         sta     CFSTEP
         sta     CFMOPN
@@ -98,10 +96,8 @@ STD1:   cmp     #WS_SCAN
         jmp     STDISP
 
 STD2:   jsr     DRAW
-        lda     #0
-        sta     VBLANK
         jsr     DINIT
-        jmp     DLOOP
+        jmp     DLRUN
 
 ; ---------------------------------------------------------------------------
 APPVBL: lda     CFSUB
@@ -175,11 +171,7 @@ AVCONN: lda     CFTMR
 AVC1:   lda     #WSWAIT
         sta     CFTMR
 
-        lda     #2
-        sta     VBLANK          ; a round trip will not finish inside a frame
         jsr     CWSTAT
-        lda     #0
-        sta     VBLANK
         lda     CFERR
         bne     AVC2
         lda     FNRPLY
@@ -205,15 +197,10 @@ PICK:   lda     CFSEL
 
         ; A scanned network. Fetch it once more and park the SSID in buffer 0
         ; before anything else can repaint the reply window.
-        lda     #2
-        sta     VBLANK
         jsr     CSCANR
         lda     CFERR
         beq     PICK1
-        jsr     SHOWERR
-        lda     #0
-        sta     VBLANK
-        rts
+        jmp     SHOWERR
 
 PICK1:  lda     #FP_SEL0
         sta     FNRSEL+FH_PATHO

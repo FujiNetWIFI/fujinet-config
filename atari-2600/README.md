@@ -50,13 +50,18 @@ On the boot screen the bar is the progress bar: it closes in from both sides
 as the image arrives, drawn by the 6507 because the RP2040 defers cell blits
 while a transaction is out.
 
+**A frame never runs late.** A frame's work (input, and any transaction) runs
+in the vertical blank, up to a mark a few lines short of the picture.
+Work that is not done by then keeps the frame blank: `FNFCHK`, called from
+`FNGO`'s spin and the other long loops, times the rest of the frame and its
+VSYNC. The picture always starts on line 40, and the TV never loses VSYNC
+while CONFIG talks to the FujiNet.
+
 **Sound is TIA channel 0, from the fixed tail.** A tick for each stick step, a
 blip for FIRE, a two-tone when SELECT opens a menu, a low beep with every error
 line, and for a boot a rising tone, a tick per bar cell and C-E-G-C, played out
-before the swap. Apart from the boot's MOUNT_IMAGE, which is watched a frame
-at a time, CONFIG draws no frames while a transaction is out, so FNGO's spin
-keeps the sound's time from the RIOT timer instead, and AUDV0 is written every
-tick: no cue can be left holding a note.
+before the swap. Every frame ticks it, blank ones too, and AUDV0 is written
+every tick: no cue can be left holding a note.
 
 **Almost nothing lives in console RAM.** The working directory, the filter, a
 pending copy's source path and the text being typed are all 256-byte strings
@@ -157,12 +162,12 @@ lossy and would fail on real filenames.
     ./run.sh pagetest     # .cfg suppression, the path row, the filter
     ./run.sh scrolltest   # a long name slides, and a short one stays put
     ./run.sh copytest     # mark, pick a host, copy, verify by re-listing
-    ./run.sh frametest    # 262-line frames, pictures on line 40, while stepping
+    ./run.sh frametest    # pictures on line 40, VSYNC steady while browsing
     BOOT_IMAGE=... CFG_DIR=VCS/ CFG_NAME=DEEP.BIN ./run.sh cfgtest
 
 Most need longer than `run.sh`'s default ten emulated seconds (`SECS=300`).
-`pagetest`, `scrolltest` and `copytest` need a `SOAK/` folder of `.bin`/`.cfg` pairs on host
-slot 0. They write to a real FujiNet: `lobbytest` puts back the slot it
+`pagetest`, `scrolltest`, `copytest` and `frametest` need a `SOAK/` folder of
+`.bin`/`.cfg` pairs on host slot 0. They write to a real FujiNet: `lobbytest` puts back the slot it
 claims only when the boot fails (once the lobby runs it sends no input),
 `copytest` leaves `soak2k.bin` in the root for the shell to delete, and
 `accepttest` assumes slot 3 is empty and leaves it empty.

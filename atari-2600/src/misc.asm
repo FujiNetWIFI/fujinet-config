@@ -70,9 +70,7 @@ CPWAIT  EQU     180             ; frames to hold the result before going back
 
         ORG     $1000
 
-START:  lda     #2
-        sta     VBLANK
-        lda     #0
+START:  lda     #0
         sta     CFERR
         sta     CFSTEP
         sta     CFMOPN
@@ -87,10 +85,8 @@ CSTART: jsr     CDRAW
         sta     CFTMR
         lda     #CP_DONE
         sta     CFCOPY
-SHOW:   lda     #0
-        sta     VBLANK
-        jsr     DINIT
-        jmp     DLOOP
+SHOW:   jsr     DINIT
+        jmp     DLRUN
 
 ; ---------------------------------------------------------------------------
 APPVBL: lda     CFSUB
