@@ -157,6 +157,7 @@ lossy and would fail on real filenames.
     ./run.sh pagetest     # .cfg suppression, the path row, the filter
     ./run.sh scrolltest   # a long name slides, and a short one stays put
     ./run.sh copytest     # mark, pick a host, copy, verify by re-listing
+    ./run.sh frametest    # 262-line frames, pictures on line 40, while stepping
     BOOT_IMAGE=... CFG_DIR=VCS/ CFG_NAME=DEEP.BIN ./run.sh cfgtest
 
 Most need longer than `run.sh`'s default ten emulated seconds (`SECS=300`).

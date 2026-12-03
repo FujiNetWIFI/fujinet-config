@@ -1,3 +1,7 @@
+## 2026-12-03
+
+* [Atari 2600] - Moving the cursor on the host list no longer makes the picture jump.
+
 ## 2026-12-02
 
 * [Atari 2600] - The Game Lobby is a row under the host slots, and boots from ec.tnfs.io/atari2600/lobby.a26.
