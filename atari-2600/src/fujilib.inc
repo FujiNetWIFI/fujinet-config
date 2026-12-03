@@ -50,7 +50,7 @@ FNCHK1: rts
 
 ; FNBEG -- begin a transaction described by FNDEV / FNCMD / FNNPR.
 ; Rewinds the TX stream last, so parameters may be appended immediately.
-FNBEG:  lda     #16             ; ~12s; longer than the cart's own 5s budget so
+FNBEG:  lda     #7              ; ~12s; longer than the cart's own 5s budget so
         sta     FNTMO           ;   a real timeout is reported as ITS error
         lda     FNDEV
         ldx     #FR_DEV
@@ -117,11 +117,11 @@ FNGO:   FNLNCH
         lda     FNTMO
         sta     FNCNT
 FNGO2:  ldy     #0
-FNGO3:  jsr     SNDPOL          ; no frames while this spins: keep the sound's
-        ldx     #0              ;   time, so a cue never holds a note
+FNGO3:  ldx     #0
+FNGO4:  jsr     FNFCHK          ; the frames go on, blank, while this spins
         ; ACKSEQ is published LAST, after the whole reply is in place, so a
         ; match means everything behind it is already readable.
-FNGO4:  lda     FNACKS
+        lda     FNACKS
         cmp     FNSEQ
         beq     FNGO5
         dex
@@ -167,7 +167,8 @@ FNROWA: sta     FNRSEL+FH_TROW
 ; Stella render inside the store and hide it. Wait for FN_B_TEXTGEN (bit 7
 ; flips) or FN_B_BLITGEN (a counter), bounded, and not while a transaction
 ; is out: core0 serves nothing until it ends.
-FNENDR: lda     FNBTXG
+FNENDR: jsr     FNFCHK
+        lda     FNBTXG
         sta     FNGEN
         lda     #0
         sta     FNRSEL+FH_TEND
@@ -348,12 +349,13 @@ FNPCH:  sta     FNTX
         rts
 
 ; FNPEND -- pad out to exactly 256 bytes.
-FNPEND: lda     #0
-FNPE1:  ldx     FNPCNT
+FNPEND: ldx     FNPCNT
         beq     FNPE2           ; wrapped: 256 bytes written
+        jsr     FNFCHK          ; a long pad outlasts the blanking
+        lda     #0
         sta     FNTX
         inc     FNPCNT
-        bne     FNPE1
+        bne     FNPEND
 FNPE2:  rts
 
 ; ---------------------------------------------------------------------------

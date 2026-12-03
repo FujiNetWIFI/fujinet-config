@@ -1,5 +1,6 @@
 ## 2026-12-03
 
+* [Atari 2600] - The picture no longer jumps or rolls while the browser lists, pages or fetches a long name; it stays black and steady until the new page is up.
 * [Atari 2600] - Moving the cursor on the host list no longer makes the picture jump.
 
 ## 2026-12-02

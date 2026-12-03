@@ -21,12 +21,12 @@ CFGOTO  EQU     FNTAIL
 ; The rest of the tail's entry points, for the same reason. config.asm ORGs
 ; each one at its equate and fails the build if the routine before it runs
 ; into it.
-SNDPOL  EQU     $1F2A           ; FNGO's spin: a sound tick once a frame's time
-SNDERR  EQU     $1F53           ; play the error beep
-SNDMNU  EQU     $1F57           ; play the menu's two-tone
-SNDCUE  EQU     $1F59           ; play cue A
-SNDKEY  EQU     $1F6D           ; a click for input mask A; A is preserved
-VBTAIL  EQU     $1F7F           ; the frame's blanking work, then VBLANK off
+SNDTIK  EQU     $1F2A           ; one frame of sound
+SNDERR  EQU     $1F49           ; play the error beep
+SNDMNU  EQU     $1F4D           ; play the menu's two-tone
+SNDCUE  EQU     $1F4F           ; play cue A
+SNDKEY  EQU     $1F63           ; a click for input mask A; A is preserved
+VBTAIL  EQU     $1F75           ; the frame's blanking work, then VBLANK off
 
 ; Cue offsets into the tail's SNDTAB, checked there.
 CUETIK  EQU     1               ; a stick step
@@ -210,6 +210,7 @@ SAVSP   EQU     $97             ; the stack pointer, while the kernel uses S
 BTPF    EQU     $98             ; the boot bar's PF2; only the boot bank's
                                 ;   kernel reads it
 RDMAX   EQU     $99             ; the browser's READ_DIR_ENTRY maxlen
+FRMPH   EQU     $9C             ; 1 while a blank frame runs out (FNFCHK)
 
 ; The action menu is a bank of its own. A bank enters it with CFSUB = which
 ; menu (below) and CFGOTO BANKMNU; it comes back with CFF_MENU set in CFFLAG

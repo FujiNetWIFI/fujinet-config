@@ -30,7 +30,10 @@ VDEL    EQU     1               ; vertical delay on both players
 
 ; NTSC: 3 vsync + 37 vblank + 192 visible + 30 overscan = 262.
 VBTIME  EQU     43              ; TIM64T from line 3 to the end of line 39
-OSLINES EQU     30
+VBTMIN  EQU     9               ; its last stretch, kept for VBTAIL: the mark
+                                ;   that ends a frame's work is this much short
+BLKT    EQU     17              ; T1024T from the mark to a blank frame's end
+OSLINES EQU     29              ; NEWFRM's WSYNC is the thirtieth
 PADLINE EQU     (192-TLINES)/2  ; 33 above and below
 
 ; The frame is PF2 alone, mirrored: bit 0 is x48..51 and x108..111, so $01 is
@@ -85,9 +88,11 @@ DIN1:   dex
 
         rts
 
-; ---------------- DLOOP: draw frames, forever ----------------
-DLOOP:
-; ---------------- frame ----------------
+; ---------------- NEWFRM: VSYNC and the blanking ----------------
+; The timer runs to the mark, VBTMIN short of the picture. Work done by then
+; gets its picture; work that is not keeps the frame blank (FNFCHK), so the
+; picture is never late and VSYNC never stops.
+NEWFRM: sta     WSYNC
         lda     #2
         sta     VSYNC
         sta     WSYNC
@@ -95,17 +100,46 @@ DLOOP:
         sta     WSYNC
         lda     #0
         sta     VSYNC
-
         lda     #2
         sta     VBLANK
-        lda     #VBTIME
+        lda     #VBTIME-VBTMIN
         sta     TIM64T
-; The client's per-frame hook, called while the screen is still blanked and
-; the raster is nowhere near the text. Input scanning belongs here; so does a
-; transaction, with the caveat that a network round trip takes far longer than
-; a frame and the picture will stall for it. The timer absorbs however long it
-; takes, up to the end of the blanking.
+        rts
+
+; ---------------- FNFCHK: frames through long work ----------------
+; Call it often from anything that can run past the mark. At the mark the
+; frame turns blank and its end is timed; at the end, NEWFRM. Keeps X and Y.
+FNFCHK: bit     TIMINT
+        bpl     FNFC9
+        lsr     FRMPH           ; the blank frame is over
+        bcs     NEWFRM
+        inc     FRMPH
+        lda     #BLKT
+        sta     T1024T
+        txa
+        pha
+        jsr     SNDTIK          ; a blank frame's sound
+        pla
+        tax
+FNFC9:  rts
+
+; ---------------- DLOOP: draw frames, forever ----------------
+; APPVBL is the client's per-frame hook, called while the screen is still
+; blanked. Input scanning belongs here, and so does a transaction: a frame it
+; outlasts stays blank. A bank's START enters at DLRUN, inside the frame it was
+; switched in.
+DLOOP:  jsr     NEWFRM
         jsr     APPVBL
+DLRUN:  bit     TIMINT
+        bmi     DLBLK           ; the work ran past the mark
+        lda     FRMPH
+        beq     DLWT
+DLBLK:  jsr     FNFCHK
+        jmp     DLRUN
+DLWT:   bit     TIMINT
+        bpl     DLWT
+        lda     #VBTMIN
+        sta     TIM64T
         jsr     VBTAIL          ; the bar's row, a sound tick, VBLANK off
         IFDEF   FNLBAR
         lda     #BTBARY         ; the boot bar has no '>' for VBTAIL to find
