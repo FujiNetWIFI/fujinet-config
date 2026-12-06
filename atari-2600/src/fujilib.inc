@@ -273,10 +273,10 @@ FNHEX2: adc     #'0'
 
 ; The boot swap, assembled only into the bank that boots.
 ;
-; It is about a hundred bytes -- FNBLK, FNSWAP and the 39-byte stub FNSWAP
-; copies into console RAM -- and every bank carries its own copy of this file,
-; so leaving it in the five banks that never boot costs five hundred bytes of
-; a machine with 2K per bank. Define FNLSWAP before including this to get it.
+; It is about a hundred and twenty bytes -- FNBLK, FNSWAP and the 58-byte stub
+; FNSWAP copies into console RAM -- and every bank carries its own copy of this
+; file, so leaving it in the five banks that never boot saves most of that in
+; each, on a machine with 2K per bank. Define FNLSWAP before including this.
         IFDEF   FNLSWAP
 
 ; FNBLK -- arm the ROM swap (FN_REG_BOOTLOCK).
@@ -298,14 +298,35 @@ FNBLK:  lda     #FNBLKM
 ; runs; and SWACNT/SWBCNT back to inputs, because almost no game writes them
 ; and a client that left the RIOT ports as outputs would brick every game
 ; booted after it.
+;
+; After the swap the stub clears the TIA and RAM, as a cold start would, so a
+; game that reads RAM it never set (the Snow White prototype does) doesn't find
+; CONFIG's. The clear runs from FNSCLR, at the bottom, and wipes everything
+; above it, the part of the stub that has already run included.
 FNSWAP: ldx     #FNSTE-FNSTB-1
 FNSW1:  lda     FNSTB,x
         sta     $80,x
         dex
         bpl     FNSW1
-        jmp     $0080
+        jmp     FNSHD
 
-FNSTB:  lda     #0
+FNSTB:
+        PHASE   $80
+FNSCLR: lda     #0
+        ldx     #$7F
+FNSCL1: sta     $00,x           ; the TIA, and its mirror
+        dex
+        bpl     FNSCL1
+        ldx     #$FF-FNSHD
+FNSCL2: sta     FNSHD,x         ; RAM, from the head of the stub up
+        dex
+        bpl     FNSCL2
+        ldx     #$FF
+        txs                     ; a clean stack for the new image
+        jmp     ($1FFC)         ; the NEW image's own reset vector, exactly
+                                ;   what the 6507 fetches at power-on
+
+FNSHD:  lda     #0
         sta     GRP0            ; silence the sprites
         sta     GRP1
         sta     AUDV0           ; *** and the sound, or it screams ***
@@ -322,10 +343,8 @@ FNSTB:  lda     #0
         sta     FNRSEL+FH_SWAP  ; THE SWAP. The next fetch is at $00xx, in
                                 ;   RAM with A12 low, so the window may flip
                                 ;   between this store and it.
-        ldx     #$FF
-        txs                     ; a clean stack for the new image
-        jmp     ($1FFC)         ; the NEW image's own reset vector, exactly
-                                ;   what the 6507 fetches at power-on
+        jmp     FNSCLR
+        DEPHASE
 FNSTE:
 
         ENDIF                   ; FNLSWAP

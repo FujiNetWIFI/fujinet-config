@@ -154,8 +154,9 @@ CFF_MENU EQU    $08             ; the menu answered; CFSUB has the item or MNNON
 ED_NO   EQU     0               ; cancelled
 ED_OK   EQU     1               ; accepted
 
-; $80-$A6 is the swap stub's landing ground and the transport's scratch;
-; $A8-$B3 is ours. The stack runs down from $FF and must stay above $C0.
+; $80-$A6 is the transport's scratch; $A8-$B3 is ours. The swap stub lands on
+; $80-$B9 and nothing there may hold what a boot needs. The stack runs down from
+; $FF and must stay above $C0.
 CFSEL   EQU     $AA             ; cursor row on the current screen
 CFCNT   EQU     $AB             ; rows actually populated
 CFHOST  EQU     $AC             ; the mounted host slot
