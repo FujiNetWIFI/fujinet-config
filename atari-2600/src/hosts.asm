@@ -314,7 +314,10 @@ PICK1:  lda     CFSEL
 
         ; The working directory: the root of the host we just mounted. It
         ; lives in the CARTRIDGE, so the browser inherits it across the bank
-        ; switch without a byte of it passing through console RAM.
+        ; switch without a byte of it passing through console RAM. Buffer 0,
+        ; which the browser reads: WiFi setup leaves buffer 1 selected.
+        lda     #FP_SEL0
+        sta     FNRSEL+FH_PATHO
         jsr     FNWRST
         lda     #'/'
         jsr     FNWCH
