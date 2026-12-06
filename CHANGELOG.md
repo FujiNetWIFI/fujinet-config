@@ -1,3 +1,7 @@
+## 2026-12-05
+
+* [Atari 2600] - After WiFi fails to connect, CONFIG scans for networks again instead of stopping at WIFI FAILED, and SELECT skips WiFi from the connecting and failed screens.
+
 ## 2026-12-03
 
 * [Atari 2600] - The picture no longer jumps or rolls while the browser lists, pages or fetches a long name; it stays black and steady until the new page is up.
