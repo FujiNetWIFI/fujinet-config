@@ -157,6 +157,7 @@ lossy and would fail on real filenames.
     ./run.sh menutest     # the action menu opens, walks, cancels, dispatches
     ./run.sh cfgreset     # the sequence survives the RESET switch
     ./run.sh wifitest     # scan; the cursor moves without a round trip
+    ./run.sh wififailtest # a stored network never comes up; WFMODE=conn|fail
     ./run.sh edittest     # typing, backspace, and that CANCEL does not write
     ./run.sh accepttest   # ACCEPT really writes a host slot (and restores it)
     ./run.sh pagetest     # .cfg suppression, the path row, the filter

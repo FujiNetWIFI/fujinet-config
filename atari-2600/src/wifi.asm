@@ -9,6 +9,10 @@
 ;   GET_SSID[0]       != 0  ->  a network is stored; wait for it to come up
 ;   otherwise               ->  scan, pick one, type the passphrase, connect
 ;
+; Any failure shows WIFI FAILED for two seconds and then scans again, as
+; src/connect_wifi.c does. SELECT skips to the hosts from the list, CONNECTING
+; and WIFI FAILED.
+;
 ; TWO THINGS ABOUT THE SCAN LIST ARE NOT OPTIONAL.
 ;
 ; The names are fetched ONE AT A TIME -- GET_SCAN_RESULT takes an index and
@@ -39,7 +43,7 @@ FNLCHK  EQU     1
 WSROWE  EQU     18              ; the error line
 WSROWH  EQU     20              ; the hint
 WSTRIES EQU     20              ; connect polls, about two seconds apart
-WSWAIT  EQU     120             ; frames between them
+WSWAIT  EQU     120             ; frames between them, and WIFI FAILED's pause
 
         ORG     $1000
 
@@ -70,8 +74,7 @@ START:  lda     #0
 STPASS: jsr     SETSSI          ; both halves are in place: save them
         lda     CFERR
         beq     STPOK
-        lda     #WS_FAIL
-        sta     CFSUB
+        jsr     WSFAIL
         jmp     STDISP
 STPOK:  lda     #0
         sta     CFN             ; poll counter
@@ -100,16 +103,19 @@ STD2:   jsr     DRAW
         jmp     DLRUN
 
 ; ---------------------------------------------------------------------------
-APPVBL: lda     CFSUB
+APPVBL: jsr     INREPT
+        sta     CFKEY
+        and     #IN_SEL
+        beq     AV0
+        lda     #BANKHST        ; skip wifi entirely and get on with it
+        jmp     CFGOTO          ; does not return
+
+; Only the list, CONNECTING and WIFI FAILED run frames; this is the list.
+AV0:    lda     CFSUB
         cmp     #WS_CONN
         beq     AVCONN
-
-        jsr     INREPT
-        sta     CFKEY
-
-        lda     CFSUB
-        cmp     #WS_SELECT
-        bne     AVDONE
+        cmp     #WS_FAIL
+        beq     AVFAIL
 
         lda     CFKEY
         and     #IN_DOWN
@@ -139,12 +145,6 @@ AV1:    lda     CFKEY
         rts
 
 AV2:    lda     CFKEY
-        and     #IN_SEL
-        beq     AV3
-        lda     #BANKHST        ; skip wifi entirely and get on with it
-        jmp     CFGOTO          ; does not return
-
-AV3:    lda     CFKEY
         and     #IN_FIRE
         beq     AVDONE
         jmp     PICK            ; does not return
@@ -184,10 +184,24 @@ AVC2:   inc     CFN
         lda     CFN
         cmp     #WSTRIES
         bcc     AVC3
+        jsr     WSFAIL
+        jmp     DRAW
+AVC3:   rts
+
+; WIFI FAILED stays up for WSWAIT frames, then the list is scanned afresh.
+AVFAIL: dec     CFTMR
+        bne     AVC3
+        lda     #WS_SCAN
+        sta     CFSUB
+        lda     #BANKWIF
+        jmp     CFGOTO          ; does not return
+
+; WSFAIL -- go to WIFI FAILED and start its pause.
+WSFAIL: lda     #WSWAIT
+        sta     CFTMR
         lda     #WS_FAIL
         sta     CFSUB
-        jsr     DRAW
-AVC3:   rts
+        rts
 
 ; ---------------------------------------------------------------------------
 ; PICK -- FIRE on the list.
@@ -246,9 +260,7 @@ DOCHK:  jsr     FNCHK
         beq     DOC1
         lda     #FNENOC
         sta     CFERR
-        lda     #WS_FAIL
-        sta     CFSUB
-        rts
+        jmp     WSFAIL
 
 DOC1:   jsr     CWENAB
         lda     CFERR
@@ -298,9 +310,7 @@ DSC2:   jsr     FNENDR
         jsr     CSCAN
         lda     CFERR
         beq     DSC3
-        lda     #WS_FAIL
-        sta     CFSUB
-        rts
+        jmp     WSFAIL
 
 DSC3:   lda     FNRPLY
         cmp     #WSMAX
