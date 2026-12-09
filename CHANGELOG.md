@@ -1,3 +1,7 @@
+## 2026-12-09
+
+* [Atari 2600] - CONFIG shows 36 columns by 14 rows on every screen, on a text kernel the cartridge generates, so whole filenames, SSIDs and host names fit; the keyboard is three rows of 32, and the boot bar is a green band.
+
 ## 2026-12-05
 
 * [Atari 2600] - After WiFi fails to connect, CONFIG scans for networks again instead of stopping at WIFI FAILED, and SELECT skips WiFi from the connecting and failed screens.

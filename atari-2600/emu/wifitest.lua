@@ -12,32 +12,15 @@
 -- nothing else on the screen.
 
 package.path = (os.getenv("A2600_EMU") or ".") .. "/?.lua;" .. package.path
-local font = require("vcsfont")
+local k36 = require("k36")
 
-local T_BASE, T_PLANE_LEN, T_CELL_H, T_COLS = 0x1800, 0x80, 6, 12
+local T_COLS = k36.COLS
 local WSROW0 = 2
 
 local sp, phase, waited, fails = nil, "boot", 0, 0
 local snapshot = nil
 
-local function keys(row)
-    local out = {}
-    for col = 0, T_COLS - 1 do
-        local plane, left, k = col // 2, (col % 2) == 0, 0
-        for line = 0, 4 do
-            local b = sp:readv_u8(T_BASE + plane*T_PLANE_LEN + row*T_CELL_H + line)
-            local ink = left and ((b >> 5) & 7) or ((b >> 1) & 7)
-            k = (k << 3) | ink
-        end
-        out[col] = k
-    end
-    return out
-end
-local function read_row(row)
-    local kk, s = keys(row), ""
-    for c = 0, T_COLS - 1 do s = s .. (font.glyph[kk[c]] or "?") end
-    return s
-end
+local function read_row(row) return k36.row(row) end
 local function screen()
     local t = {}
     for r = 0, 20 do t[r] = read_row(r) end
@@ -69,8 +52,8 @@ end
 
 -- Which row carries the cursor gutter?
 local function cursor_row()
-    for r = WSROW0, 18 do
-        if keys(r)[0] == font.key[">"] then return r end
+    for row = WSROW0, 13 do
+        if read_row(row):sub(1, 1) == ">" then return row end
     end
     return nil
 end
@@ -98,8 +81,8 @@ _G._wifitest = emu.add_machine_frame_notifier(function()
                 phase = "done"
             else
                 local n = 0
-                for r = WSROW0, 18 do
-                    if read_row(r):gsub("%s","") ~= "" then n = n + 1 end
+                for row = WSROW0, 13 do
+                    if read_row(row):gsub("%s","") ~= "" then n = n + 1 end
                 end
                 print("PASS: scan finished; " .. n .. " rows listed, "
                       .. "cursor on row " .. tostring(cursor_row()))
@@ -128,8 +111,8 @@ _G._wifitest = emu.add_machine_frame_notifier(function()
             end
             -- The last row must be OTHER..., so a hidden network is reachable.
             local last = nil
-            for r = 18, WSROW0, -1 do
-                if read_row(r):gsub("%s","") ~= "" then last = r break end
+            for row = 11, WSROW0, -1 do      -- above the error and hint rows
+                if read_row(row):gsub("%s","") ~= "" then last = row break end
             end
             if last and read_row(last):find("OTHER") then
                 print("PASS: the list ends with the OTHER row (row " .. last .. ")")

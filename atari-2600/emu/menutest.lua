@@ -11,47 +11,18 @@
 -- same picture, so decoding is lossy.
 
 package.path = (os.getenv("A2600_EMU") or ".") .. "/?.lua;" .. package.path
-local font = require("vcsfont")
+local k36 = require("k36")
 
-local T_BASE, T_PLANE_LEN, T_CELL_H, T_COLS = 0x1800, 0x80, 6, 12
-local MNROW0 = 12
+local T_COLS = k36.COLS
+local MNROW0, HINTROW = 8, 13
 
 local sp, phase, waited, fails = nil, "boot", 0, 0
 
-local function read_keys(row)
-    local out = {}
-    for col = 0, T_COLS - 1 do
-        local plane, left, key = col // 2, (col % 2) == 0, 0
-        for line = 0, 4 do
-            local b = sp:readv_u8(T_BASE + plane * T_PLANE_LEN
-                                         + row * T_CELL_H + line)
-            local ink = left and ((b >> 5) & 7) or ((b >> 1) & 7)
-            key = (key << 3) | ink
-        end
-        out[col] = key
-    end
-    return out
-end
 
-local function read_row(row)
-    local keys, s = read_keys(row), ""
-    for col = 0, T_COLS - 1 do
-        s = s .. (font.glyph[keys[col]] or "?")
-    end
-    return s
-end
+local function read_row(row) return k36.row(row) end
 
--- Compare a row against `want` by glyph form, ignoring the trailing blanks.
 local function row_is(row, want)
-    local keys = read_keys(row)
-    for i = 1, #want do
-        local k = font.key[want:sub(i, i)] or font.key["?"]
-        if keys[i - 1] ~= k then return false end
-    end
-    for c = #want, T_COLS - 1 do
-        if keys[c] ~= font.key[" "] then return false end
-    end
-    return true
+    return read_row(row) == (want .. string.rep(" ", T_COLS - #want)):upper()
 end
 
 local function dump(what)
@@ -122,7 +93,8 @@ _G._menutest = emu.add_machine_frame_notifier(function()
                function() switch("Select Game", false) end, 10) then
             if row_is(MNROW0 - 1, "ACTIONS") then
                 dump("SELECT did not close the menu")
-            elseif not row_is(MNROW0, "SEL=MENU") then
+            elseif not row_is(HINTROW, "SEL=MENU") or row_is(MNROW0, ">INFO")
+                   or row_is(MNROW0, " INFO") then
                 -- The planes survive a bank switch and a menu overlay, so a
                 -- closed menu that is not painted over stays on screen. This
                 -- caught a stray "LOBBY" sitting under the wifi list.

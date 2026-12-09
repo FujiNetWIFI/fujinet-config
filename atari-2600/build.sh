@@ -59,8 +59,7 @@ emitted() {
         | sed -n 's/.*(\([0-9][0-9]*\) Bytes).*/\1/p' | head -1
 }
 
-# MONO=1 builds the image emu/dispcheck.py can read: every row white, the frame
-# and the bar black, and not one instruction different.
+# MONO=1 builds every row's text white, and not one instruction different.
 DEFS=()
 [ -n "${MONO:-}" ] && DEFS=(-D MONO)
 

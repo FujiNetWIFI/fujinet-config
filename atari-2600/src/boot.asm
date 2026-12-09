@@ -15,9 +15,10 @@
 ; firmware pushes the whole image BEFORE it answers MOUNT_IMAGE, so the mount
 ; is launched and watched a frame at a time, never waited for.
 ;
-; The bar is drawn twice. The playfield band behind it (BTPF, fujidisp.inc's
-; FNLBAR) is the 6507's own, so it moves on any cartridge. The '#' cells are
-; cell blits, which the RP2040 defers until the transaction ends.
+; The bar is the 36-column kernel's band: a green row whose playfield the
+; kernel reads from BTPF1/BTPF2 every frame, so the 6507 moves it while the
+; push keeps the cartridge from rebuilding any kernel code. The playfield is a
+; black mask over the green that opens from both sides as the image arrives.
 
         CPU     6502
         INCLUDE "vcs.inc"
@@ -28,23 +29,33 @@
 FNLSWAP EQU     1               ; this is the bank that hands the console over
 FNLWTX  EQU     1
 FNLSEND EQU     1               ; MOUNT_IMAGE is launched, not waited for
-FNLBAR  EQU     1               ; the kernel draws the progress band
 
 BTROWP  EQU     2               ; the path being booted
 BTROWB  EQU     5               ; the progress bar
-BTROWE  EQU     18              ; the error line
-BTROWH  EQU     20              ; "DO NOT POWER OFF"
+BTROWE  EQU     ROWERR          ; the error line
+BTROWH  EQU     ROWERR+1        ; "DO NOT POWER OFF"
+BTSTEPS EQU     16              ; the mask's bits on each side: PF1, then PF2
 BTFAILW EQU     180             ; frames to hold a failure before going back
 BTWAITS EQU     75              ; seconds without progress before giving up:
                                 ;   past the cart's own 60s, so it is the
                                 ;   cart's timeout that normally shows
-BTBARY  EQU     TCELLH*BTROWB   ; the bar's row, as the kernel's BARY counts
-CFCELL  EQU     CFMENU          ; bar cells drawn: one tick per new one. This
+CFCELL  EQU     CFMENU          ; bar steps drawn: one tick per new one. This
                                 ;   bank has no menu.
 
         ORG     $1000
 
-START:  lda     #0
+; The kernel, with the bar row as its band.
+START:  lda     #1
+        sta     FNRSEL+FH_BLTSL
+        lda     #BTROWB
+        sta     FNRSEL+FH_BLTSH
+        lda     #BTPF1
+        sta     FNRSEL+FH_BLTDL
+        lda     #COLHI
+        sta     FNRSEL+FH_BLTCN
+        lda     #FB_K36
+        jsr     FNBGO
+        lda     #0
         sta     CFERR
         sta     CFSTEP
         sta     CFMOPN
@@ -53,7 +64,7 @@ START:  lda     #0
         lda     #CUEUP          ; it plays on through the round trip
         jsr     SNDCUE
 
-        jsr     DRAW            ; the empty bar, which sets BTPF
+        jsr     DRAW            ; the empty bar, which sets BTPF1/BTPF2
 
         ; SET_DEVICE_FULLPATH is one short round trip, taken with the screen
         ; still blanked. MOUNT_IMAGE is the whole push, so it is launched and
@@ -100,7 +111,7 @@ AVJUDG: lda     FNBST
         lda     #BTROWE
         jmp     FNRSTR
 
-AVGO:   ldy     #FNTCOL         ; the whole bar, while the cue plays
+AVGO:   ldy     #BTSTEPS        ; the whole bar, while the cue plays
         jsr     BAR2
         jsr     FNBLK           ; a cue ahead of the swap: the cart arms it
                                 ;   asynchronously, after this store
@@ -186,42 +197,39 @@ WDRST:  lda     #60
         rts
 
 ; ---------------------------------------------------------------------------
-; BAR -- a twelve-cell bar, one cell per whole 1/12th, poked a cell at a time
-; so a moving bar never recomposes a row.
+; BAR -- the band for CFN percent: Y = pct * 16 / 100 steps, each opening one
+; playfield bit on both sides. Zero-page stores only, so it costs no
+; transaction and moves while the push is out.
 BAR:    lda     CFN
         cmp     #100
         bcc     BAR1
         lda     #99
-BAR1:   ldy     #0              ; cells filled = pct * 12 / 100
-BARL:   cmp     #9
+BAR1:   ldy     #0
+BARL:   cmp     #6              ; 99 / 6 = 16: full only at the very end
         bcc     BAR2
         sec
-        sbc     #9
+        sbc     #6
         iny
-        cpy     #FNTCOL
+        cpy     #BTSTEPS
         bcc     BARL
-BAR2:   sty     CFTMPB
-        lda     BANDTB,y
-        sta     BTPF
-        cpy     CFCELL
+BAR2:   cpy     CFCELL
         beq     BAR3
         sty     CFCELL
         lda     #CUETIK
         jsr     SNDCUE
-BAR3:
-        ldy     #0
-BARD:   tya
-        cmp     CFTMPB
-        bcs     BARE
-        lda     #'#'
-        bne     BARF            ; always taken
-BARE:   lda     #'.'
-BARF:   ldx     #BTROWB
-        jsr     UICELL
-        iny
-        cpy     #FNTCOL
-        bcc     BARD
-        rts
+BAR3:   lda     #$FF            ; all masked, then open Y bits from outside in:
+        sta     BTPF1           ;   PF1's from bit 7 down, then PF2's from
+        sta     BTPF2           ;   bit 0 up, as the mirrored playfield lies
+        cpy     #0
+        beq     BAR9
+BAR4:   lda     BTPF1
+        beq     BAR5
+        lsr     BTPF1
+        jmp     BAR6
+BAR5:   asl     BTPF2
+BAR6:   dey
+        bne     BAR4
+BAR9:   rts
 
 ; ---------------------------------------------------------------------------
 ; SDFP -- SET_DEVICE_FULLPATH(slot, host, mode, <the full path>). One store
@@ -280,12 +288,12 @@ DRAW:   jsr     FNCLS
         jsr     FNRSTR
 
 ; The path, tail-anchored: the interesting end of "/games/atari/thing.bin" is
-; the right-hand end, and there are twelve columns.
+; the right-hand end.
         lda     #FP_SEL0
         sta     FNRSEL+FH_PATHO
         lda     FNPLNL
         sec
-        sbc     #FNTCOL
+        sbc     #TCOLS
         bcs     DRW1
         lda     #0
 DRW1:   sta     FNRSEL+FH_BLTSL
@@ -295,13 +303,14 @@ DRW1:   sta     FNRSEL+FH_BLTSL
         sta     FNRSEL+FH_BLTDL
         lda     #0
         sta     FNRSEL+FH_BLTDH
-        lda     #FNTCOL
+        lda     #TCOLS
         sta     FNRSEL+FH_BLTCN
         lda     #FB_PATH
         jsr     FNBGO
 
         lda     #0
         sta     CFN
+        sta     CFCELL
         jsr     BAR
 
         lda     #(THINT)&$FF
@@ -336,25 +345,17 @@ TFAILT: DB      "BOOT FAILED",0
 THINT:  DB      "DO NOT POWER",0
 TNOROM: DB      "NOT A ROM",0
 
-; PF2 for each count of '#' cells: the band closes in from both sides. Bit 0
-; is the frame's own side, so an empty bar is the frame.
-BANDTB: DB      $01,$01,$03,$03,$07,$07,$0F,$1F,$1F,$3F,$3F,$7F,$FF
-        IF      *-BANDTB<>FNTCOL+1
-        FATAL   "BANDTB is not one byte per cell count"
-        ENDIF
-
-; Row colours for the kernel: the path, and the bar in green.
+; Row colours: the path, and the error and the hint at the bottom.
 RCOLTB: DB      COLTTL,COLTXT,COLPTH,COLTXT,COLTXT,COLHI
         REPT    BTROWE-BTROWB-1
         DB      COLTXT
         ENDM
-        DB      COLERR,COLTXT,COLHNT
+        DB      COLERR,COLHNT
         IF      *-RCOLTB<>TROWS
         FATAL   "RCOLTB is not one byte per row"
         ENDIF
 
-        INCLUDE "ui.inc"
         INCLUDE "fujilib.inc"
-        INCLUDE "fujidisp.inc"
+        INCLUDE "fujidisp36.inc"
 
         END

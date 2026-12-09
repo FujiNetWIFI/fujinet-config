@@ -9,33 +9,16 @@
 -- test prints the path it created.
 
 package.path = (os.getenv("A2600_EMU") or ".") .. "/?.lua;" .. package.path
-local font = require("vcsfont")
+local k36 = require("k36")
 
-local T_BASE, T_PLANE_LEN, T_CELL_H, T_COLS = 0x1800, 0x80, 6, 12
-local ROW0, NROWS, MNROW0 = 2, 14, 12
+local T_COLS = k36.COLS
+local ROW0, NROWS, MNROW0 = 2, 10, 8
 local LBROW = ROW0 + 8                          -- GAME LOBBY, under the slots
 local WANT = "SOAK2K.BIN"
 
 local sp, phase, waited, fails = nil, "boot", 0, 0
 
-local function keys(row)
-    local out = {}
-    for col = 0, T_COLS - 1 do
-        local plane, left, k = col // 2, (col % 2) == 0, 0
-        for line = 0, 4 do
-            local b = sp:readv_u8(T_BASE + plane*T_PLANE_LEN + row*T_CELL_H + line)
-            local ink = left and ((b >> 5) & 7) or ((b >> 1) & 7)
-            k = (k << 3) | ink
-        end
-        out[col] = k
-    end
-    return out
-end
-local function read_row(r)
-    local kk, s = keys(r), ""
-    for c = 0, T_COLS - 1 do s = s .. (font.glyph[kk[c]] or "?") end
-    return s
-end
+local function read_row(row) return k36.row(row) end
 local function dump(what)
     print("FAIL: " .. what .. "; the screen reads:")
     for r = 0, 20 do

@@ -21,14 +21,15 @@ FNLPATH EQU     1
         INCLUDE "cfgdefs.inc"
 
 LBROW   EQU     NHOSTS          ; the cursor index of the GAME LOBBY row
-ROWHNT  EQU     ROW0+NHOSTS+2   ; the hint, a blank row under the lobby
+ROWHNT  EQU     ROWERR+1        ; the hint, the last row
 
         ORG     $1000
 
 ; Entered from CFGOTO with the gate already open and the zero page already
 ; cleared by CFCOLD -- but NOT on a return from another bank, so nothing here
 ; may assume a zeroed variable it did not set itself.
-START:  lda     #0
+START:  jsr     K36ON
+        lda     #0
         sta     CFERR
         sta     CFSTEP
 
@@ -259,7 +260,7 @@ DRLC:   sta     FNRSEL+FH_TCHR
         sta     FNPTRH
         jsr     PUTSTR
         jmp     DRLEND
-DRLNM:  ldy     #FNTCOL-1
+DRLNM:  ldy     #TCOLS-1
         jsr     PUTRPL
 DRLEND: jsr     FNENDR
         ldx     CFWANT
@@ -341,7 +342,7 @@ PUTS1:  lda     (FNPTRL),y
         beq     PUTS2
         sta     FNRSEL+FH_TCHR
         iny
-        cpy     #FNTCOL-1
+        cpy     #TCOLS-1
         bne     PUTS1
 PUTS2:  rts
 
@@ -632,6 +633,7 @@ TLOBBY: DB      "GAME LOBBY",0
 
         INCLUDE "ui.inc"
         INCLUDE "fujilib.inc"
-        INCLUDE "fujidisp.inc"
+
+        INCLUDE "fujidisp36.inc"
 
         END

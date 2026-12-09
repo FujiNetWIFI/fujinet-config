@@ -1,31 +1,14 @@
 -- setslot.lua -- set host slot $SET_SLOT to $SET_NAME. A tool, not a test.
 package.path = (os.getenv("A2600_EMU") or ".") .. "/?.lua;" .. package.path
-local font = require("vcsfont")
-local T_BASE, T_PLANE_LEN, T_CELL_H, T_COLS = 0x1800, 0x80, 6, 12
+local k36 = require("k36")
+local T_COLS = k36.COLS
 local ROW0 = 2
 local SLOT = tonumber(os.getenv("SET_SLOT") or "7")
 local NAME = os.getenv("SET_NAME") or ""
 local SLOTROW = ROW0 + SLOT
 local sp, phase, waited = nil, "boot", 0
 
-local function keys(row)
-    local out = {}
-    for col = 0, T_COLS - 1 do
-        local plane, left, k = col // 2, (col % 2) == 0, 0
-        for line = 0, 4 do
-            local b = sp:readv_u8(T_BASE + plane*T_PLANE_LEN + row*T_CELL_H + line)
-            local ink = left and ((b >> 5) & 7) or ((b >> 1) & 7)
-            k = (k << 3) | ink
-        end
-        out[col] = k
-    end
-    return out
-end
-local function read_row(r)
-    local kk, s = keys(r), ""
-    for c = 0, T_COLS - 1 do s = s .. (font.glyph[kk[c]] or "?") end
-    return s
-end
+local function read_row(row) return k36.row(row) end
 local function joy(f,on) manager.machine.ioport.ports[":joyport1:joy:JOY"].fields[f]:set_value(on and 1 or 0) end
 local function switch(f,on) manager.machine.ioport.ports[":SWB"].fields[f]:set_value(on and 1 or 0) end
 local q, qi, qt = {}, 1, 0
@@ -46,7 +29,7 @@ local function menu_pick(n)
 end
 local function type_char(ch)
     local i = ch - 32
-    local row, col = i // 12, i % 12
+    local row, col = i // 32, i % 32
     for _ = 1, row do enq({k="P1 Down"}) end
     for _ = 1, col do enq({k="P1 Right"}) end
     enq({k="P1 Button 1"})

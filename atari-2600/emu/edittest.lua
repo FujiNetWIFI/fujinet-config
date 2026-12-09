@@ -11,49 +11,18 @@
 -- that matters most -- that CANCEL leaves the original name alone.
 
 package.path = (os.getenv("A2600_EMU") or ".") .. "/?.lua;" .. package.path
-local font = require("vcsfont")
+local k36 = require("k36")
 
-local T_BASE, T_PLANE_LEN, T_CELL_H, T_COLS = 0x1800, 0x80, 6, 12
-local EDROWV, EDROW0, MNROW0 = 1, 4, 12
+local T_COLS = k36.COLS
+local EDROWV, EDROW0, MNROW0 = 1, 4, 8
 
 local sp, phase, waited, fails, step = nil, "boot", 0, 0, 0
 
-local function read_keys(row)
-    local out = {}
-    for col = 0, T_COLS - 1 do
-        local plane, left, key = col // 2, (col % 2) == 0, 0
-        for line = 0, 4 do
-            local b = sp:readv_u8(T_BASE + plane * T_PLANE_LEN
-                                         + row * T_CELL_H + line)
-            local ink = left and ((b >> 5) & 7) or ((b >> 1) & 7)
-            key = (key << 3) | ink
-        end
-        out[col] = key
-    end
-    return out
-end
 
-local function read_row(row)
-    local keys, s = read_keys(row), ""
-    for col = 0, T_COLS - 1 do
-        s = s .. (font.glyph[keys[col]] or "?")
-    end
-    return s
-end
+local function read_row(row) return k36.row(row) end
 
--- Compare by glyph FORM, not decoded text: at 3x5 'S' and '5' are one
--- picture, so a decoded comparison would be lossy on real names.
 local function row_is(row, want)
-    local keys = read_keys(row)
-    for i = 1, #want do
-        if keys[i - 1] ~= (font.key[want:sub(i, i)] or font.key["?"]) then
-            return false
-        end
-    end
-    for c = #want, T_COLS - 1 do
-        if keys[c] ~= font.key[" "] then return false end
-    end
-    return true
+    return read_row(row) == (want .. string.rep(" ", T_COLS - #want)):upper()
 end
 
 local function dump(what)
@@ -91,13 +60,14 @@ local function pump()
 end
 local function reset_queue() queue, qi, qtick = {}, 1, 0 end
 
--- Walk the grid cursor to the cell holding `ch` and fire. ch = 32+row*12+col.
-local function type_char(ch)
-    local i = ch - 32
-    local row, col = i // 12, i % 12
+-- Walk the grid cursor to the cell holding `chr` and fire `presses` times (once
+-- by default). chr = 32+row*32+col.
+local function type_char(chr, presses)
+    local cell = chr - 32
+    local row, col = cell // 32, cell % 32
     for _ = 1, row do enqueue({k = "P1 Down"}) end
     for _ = 1, col do enqueue({k = "P1 Right"}) end
-    enqueue({k = "P1 Button 1"})
+    for _press = 1, presses or 1 do enqueue({k = "P1 Button 1"}) end
     for _ = 1, col do enqueue({k = "P1 Left"}) end
     for _ = 1, row do enqueue({k = "P1 Up"}) end
 end
@@ -159,7 +129,7 @@ _G._edittest = emu.add_machine_frame_notifier(function()
             -- Now empty it completely and keep going: bottoming out must be
             -- ordinary, not an underflow into a 65535-byte payload.
             reset_queue()
-            for _ = 1, 20 do type_char(0x7F) end
+            type_char(0x7F, 20)
             phase = "emptied"
         end
 

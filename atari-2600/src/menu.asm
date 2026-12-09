@@ -3,7 +3,7 @@
 ;
 ; The Intellivision reaches info, the lobby, rename, filter, copy, up-a-level
 ; and cancel with a twelve-key keypad. This console has a joystick, one
-; button, two console switches, and twelve columns to name anything in.
+; button and two console switches.
 ;
 ; A chord or a long press would fit in that budget. Neither PRINTS ITSELF, and
 ; on a console with no manual an undiscoverable binding is the same as no
@@ -12,7 +12,7 @@
 ;
 ; It is a bank of its own so that no screen carries the menu's code. A screen
 ; sets CFSUB to its MN_ number and switches here. The menu is an OVERLAY: the
-; text planes are the cartridge's and survive the switch, so this paints over
+; text rows are the cartridge's and survive the switch, so this paints over
 ; rows MNROW0-1 .. MNROW0+MNMAX-1 and leaves the rest as the screen drew it.
 ; Choosing or cancelling sets CFF_MENU, puts the item (or MNNONE) in CFSUB and
 ; switches back; the screen acts on it and repaints, because only it knows
@@ -27,12 +27,13 @@
         INCLUDE "fujinet.inc"
         INCLUDE "cfgdefs.inc"
 
-MNROW0  EQU     12              ; first item row; the title sits above it
+MNROW0  EQU     8               ; first item row; the title sits above it
 MNMAX   EQU     6               ; rows reserved, so a short menu still clears
 
         ORG     $1000
 
-START:  ldx     CFSUB
+START:  jsr     K36ON
+        ldx     CFSUB
         lda     MNCNTT,x
         sta     CFMLEN
         lda     #0
@@ -172,11 +173,12 @@ MNE:    DB      "ACCEPT",0
         DB      "CANCEL",0
         DB      "CLEAR",0
 
-; Row colours for the kernel: whatever the screen underneath had, this is the
-; common denominator.
-        RCOLS   ROWERR,ROWERR+2
+; Row colours for the rows the menu paints: all plain text, even where the
+; screen beneath keeps its error and hint rows.
+        RCOLS   TROWS,TROWS
 
-        INCLUDE "fujidisp.inc"
         INCLUDE "fujilib.inc"
+
+        INCLUDE "fujidisp36.inc"
 
         END

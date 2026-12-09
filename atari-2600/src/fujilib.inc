@@ -158,9 +158,12 @@ FNACK1: lda     #FNEOK
 ;
 ; FNROWA -- begin text row A.
 FNROWA: sta     FNRSEL+FH_TROW
+        sta     KTROW
         rts
 
-; FNENDR -- render the composed row. A = 0; X and Y are kept.
+; FNENDR -- render the composed row. A = 0; X and Y are kept. On the 36-column
+; kernel the cartridge holds each row's colour, so the row takes the bank's
+; RCOLTB entry with it.
 ;
 ; The real cart has one row slot and one blit slot, served later by core0, so
 ; a second request before core0 serves the first loses the first. MAME and
@@ -170,8 +173,13 @@ FNROWA: sta     FNRSEL+FH_TROW
 FNENDR: jsr     FNFCHK
         lda     FNBTXG
         sta     FNGEN
-        lda     #0
+        txa
+        pha
+        ldx     KTROW
+        lda     RCOLTB,x
         sta     FNRSEL+FH_TEND
+        pla
+        tax
 FNGWAIT: lda    FNACKS
         cmp     FNSEQ
         bne     FNGW9
@@ -205,7 +213,7 @@ FNBW1:  lda     FNBLTG
 
 ; FNCLS -- blank every text row.
 ;
-; THE TEXT PLANES ARE CARTRIDGE STATE AND SURVIVE A BANK SWITCH, so a screen
+; THE TEXT ROWS ARE CARTRIDGE STATE AND SURVIVE A BANK SWITCH, so a screen
 ; that simply does not paint a row inherits whatever the previous screen left
 ; in it. The wifi list shipped once with a stray "LOBBY" sitting under it,
 ; left behind by the hosts action menu three banks earlier.
@@ -218,7 +226,7 @@ FNCLS1: txa
         jsr     FNROWA
         jsr     FNENDR
         inx
-        cpx     #FNTROW
+        cpx     #TROWS
         bcc     FNCLS1
         rts
 
@@ -235,6 +243,7 @@ FNCLS1: txa
 ; field of GET_ADAPTERCONFIG_EXTENDED that a client wants lives below that.
         IFDEF   FNLRRPL
 FNRRPL: sta     FNRSEL+FH_TROW
+        sta     KTROW
 FNRR1:  lda     FNRPLY,x
         beq     FNRR2
         sta     FNRSEL+FH_TCHR
@@ -246,12 +255,13 @@ FNRR2:  jmp     FNENDR
 
 ; FNRSTR -- render the NUL-terminated string at FNPTRL/FNPTRH into text row A.
 FNRSTR: sta     FNRSEL+FH_TROW
+        sta     KTROW
         ldy     #0
 FNRS1:  lda     (FNPTRL),y
         beq     FNRS2
         sta     FNRSEL+FH_TCHR
         iny
-        cpy     #FNTCOL
+        cpy     #TCOLS
         bne     FNRS1
 FNRS2:  jmp     FNENDR
 

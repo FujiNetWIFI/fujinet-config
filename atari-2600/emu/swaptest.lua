@@ -7,10 +7,10 @@
 -- running game follows. FH_SWAP and the stub's size come from SWAP_REG and STUB_END.
 
 package.path = (os.getenv("A2600_EMU") or ".") .. "/?.lua;" .. package.path
-local font = require("vcsfont")
+local k36 = require("k36")
 
-local T_BASE, T_PLANE_LEN, T_CELL_H, T_COLS = 0x1800, 0x80, 6, 12
-local ROW0, NROWS = 2, 14
+local T_COLS = k36.COLS
+local ROW0, NROWS = 2, 10
 local FILE = (os.getenv("SWAP_FILE") or "snowwht.a26"):lower()
 local SWAP_REG = tonumber(os.getenv("SWAP_REG") or "0x1dfe")
 local STUB_END = tonumber(os.getenv("STUB_END") or "0x96")
@@ -18,24 +18,7 @@ local STUB_END = tonumber(os.getenv("STUB_END") or "0x96")
 local space, phase, waited, fails = nil, "boot", 0, 0
 local swapped, checked = false, false
 
-local function keys(row)
-    local out = {}
-    for col = 0, T_COLS - 1 do
-        local plane, left, key = col // 2, (col % 2) == 0, 0
-        for line = 0, 4 do
-            local byte = space:readv_u8(T_BASE + plane*T_PLANE_LEN + row*T_CELL_H + line)
-            local ink = left and ((byte >> 5) & 7) or ((byte >> 1) & 7)
-            key = (key << 3) | ink
-        end
-        out[col] = key
-    end
-    return out
-end
-local function read_row(row)
-    local codes, text = keys(row), ""
-    for col = 0, T_COLS - 1 do text = text .. (font.glyph[codes[col]] or "?") end
-    return text
-end
+local function read_row(row) return k36.row(row) end
 local function dump(what)
     print("FAIL: " .. what .. "; the screen reads:")
     for row = 0, 20 do

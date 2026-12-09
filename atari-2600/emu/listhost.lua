@@ -1,38 +1,21 @@
 -- listhost.lua -- mount host SLOT and print its root listing. A probe, not a test.
 package.path = (os.getenv("A2600_EMU") or ".") .. "/?.lua;" .. package.path
-local font = require("vcsfont")
-local T_BASE, T_PLANE_LEN, T_CELL_H, T_COLS = 0x1800, 0x80, 6, 12
-local ROW0, NROWS = 2, 14
+local k36 = require("k36")
+local T_COLS = k36.COLS
+local ROW0, NROWS = 2, 10
 local SLOT = tonumber(os.getenv("LIST_SLOT") or "7")
 local DESCEND = os.getenv("LIST_DIR")
 local sp, phase, waited = nil, "boot", 0
 
-local function keys(row)
-    local out = {}
-    for col = 0, T_COLS - 1 do
-        local plane, left, k = col // 2, (col % 2) == 0, 0
-        for line = 0, 4 do
-            local b = sp:readv_u8(T_BASE + plane*T_PLANE_LEN + row*T_CELL_H + line)
-            local ink = left and ((b >> 5) & 7) or ((b >> 1) & 7)
-            k = (k << 3) | ink
-        end
-        out[col] = k
-    end
-    return out
-end
-local function read_row(r)
-    local kk, s = keys(r), ""
-    for c = 0, T_COLS - 1 do s = s .. (font.glyph[kk[c]] or "?") end
-    return s
-end
+local function read_row(row) return k36.row(row) end
 local function show(what)
     print("--- " .. what .. " (path row: " .. string.format("%q", read_row(1)) .. ") ---")
     for r = ROW0, ROW0 + NROWS - 1 do
         local s = read_row(r):gsub("%s+$", "")
         if s ~= "" then print("  " .. s) end
     end
-    local e = read_row(18):gsub("%s+$","")
-    if e ~= "" then print("  [row 18] " .. e) end
+    local err = read_row(12):gsub("%s+$","")
+    if err ~= "" then print("  [row 12] " .. err) end
 end
 local function joy(f,on) manager.machine.ioport.ports[":joyport1:joy:JOY"].fields[f]:set_value(on and 1 or 0) end
 local q, qi, qt = {}, 1, 0

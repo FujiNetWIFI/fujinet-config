@@ -5,8 +5,8 @@ core assumes a keyboard, four device slots and kilobytes of buffers, and this
 console has a joystick, one device slot and 128 bytes of RAM.
 
 Feature parity with `../intv/` — WiFi setup, host slots, browsing, copy, the
-Game Lobby and boot — on a machine with a twelve-column display and no text
-mode at all.
+Game Lobby and boot — on a machine with no text mode at all, through a
+36-column kernel the cartridge writes as it goes.
 
 ## Building
 
@@ -28,27 +28,27 @@ header this port's equates mirror, and the MAME cartridge device.
 
 |  |  |
 |---|---|
-| Display | **12 columns × 21 rows.** A 3×5 glyph in a 4×6 cell. |
+| Display | **36 columns × 14 rows.** A 3-pixel glyph in a 4-pixel cell, 12 lines tall. |
 | Console RAM | 128 bytes, of which the stack takes the top. About forty are free. |
 | ROM | Seven 2K banks plus a fixed 2K half. Only zero page crosses a bank switch. |
 | Input | Joystick, one button, SELECT and RESET. |
 
-**The cartridge composes the glyphs.** There is no framebuffer and no character
-generator; the RP2040 renders ASCII into the exact shape a 48-pixel player
-kernel wants and publishes six 128-byte planes, and the 6507 does nothing but
-stream them into `GRP0`/`GRP1` on a cycle-exact schedule (`src/fujidisp.inc`).
+**The cartridge writes the kernel.** The display is Omegamatrix's "36 Character
+Kernel (redux)" (AtariAge, 2021, used with his permission): unrolled code whose
+immediate operands are the glyphs, in his Glacier Belle font. A ROM could only
+show the text it was built with, so the cartridge generates that code from the
+text CONFIG sends (`vcs_k36.c` in `$FN2600`) and serves it as banks of its own;
+`src/fujidisp36.inc` sets the TIA up in the blank and jumps in. Each row's
+characters are drawn half on one frame and half on the next, so colours blend
+with the row's background at 30 Hz.
 
-**Colour is per row, set on the blank line.** The sixth line of every cell is
-blank in the font, so the kernel never streams it: it blanks the players there
-and sets the next row's text colour (`RCOLTB`, one byte per row, each bank its
-own) and the playfield. The playfield draws a light-blue frame, a title strip,
-and a **selection bar** behind whichever row has a `>` in column 0 — `VBTAIL`
-finds it in the planes each frame, so no screen has to say where its cursor is,
-and an open menu's wins because it is lower. The `>` stays: it is still the
-selection on a monochrome TV, and it is why content gets eleven columns.
-On the boot screen the bar is the progress bar: it closes in from both sides
-as the image arrives, drawn by the 6507 because the RP2040 defers cell blits
-while a transaction is out.
+**Colour is per row.** Each row takes its bank's `RCOLTB` entry with it, as
+TEND's attribute. The cartridge colours the title strip, and a **selection
+bar** behind whichever row has a `>` in column 0, the lowest one, so an open
+menu's wins and no screen has to say where its cursor is. On the boot screen
+the bar row is the progress bar: its playfield is a mask the 6507 keeps in zero
+page and opens from both sides as the image arrives, because the cartridge
+cannot rebuild kernel code while the push is out.
 
 **A frame never runs late.** A frame's work (input, and any transaction) runs
 in the vertical blank, up to a mark a few lines short of the picture.
@@ -59,7 +59,7 @@ while CONFIG talks to the FujiNet.
 
 **Sound is TIA channel 0, from the fixed tail.** A tick for each stick step, a
 blip for FIRE, a two-tone when SELECT opens a menu, a low beep with every error
-line, and for a boot a rising tone, a tick per bar cell and C-E-G-C, played out
+line, and for a boot a rising tone, a tick per bar step and C-E-G-C, played out
 before the swap. Every frame ticks it, blank ones too, and AUDV0 is written
 every tick: no cue can be left holding a note.
 
@@ -87,7 +87,7 @@ stays in the reply window, so a step is no round trip.
 
 **SELECT opens an action menu.** The Intellivision reaches info, the lobby,
 rename, filter, copy and up-a-level with a twelve-key keypad; this console has
-three buttons and twelve columns to name anything in. A chord or a long press
+three buttons. A chord or a long press
 would fit, but neither prints itself, and on a console with no manual an
 undiscoverable binding is the same as no binding. The hosts menu carries INFO,
 RENAME and WIFI; the browser's carries UP DIR, FILTER, INFO, COPY and
@@ -97,19 +97,17 @@ menu: it is a GAME LOBBY row under the eight slots, as on the 5200, and boots
 
 ## The keyboard
 
-Twelve columns by eight rows is 96 cells and ASCII 32..127 is 96 characters, so
-**the cursor position is the character**: `ch = 32 + row*12 + col`, with the
-last cell as backspace. No shift key, no paging. The Intellivision uses six
-rows of sixteen for the same trick; sixteen columns do not exist here, and the
-transpose is what makes it fit.
+Thirty-two columns by three rows is 96 cells and ASCII 32..127 is 96
+characters, so **the cursor position is the character**: `ch = 32 + row*32 +
+col`, with the last cell as backspace. No shift key, no paging. The
+Intellivision uses six rows of sixteen for the same trick.
 
 The cursor is a `^` on the blank line under its row, because colour is per row
-and a cell cannot be picked out; that row is green. The double spacing that makes room for it also makes 4×6
-cells far easier to read.
+and a cell cannot be picked out; that row is green.
 
 ## What the cartridge had to learn
 
-This port needed six additions to `$FN2600`, all in the mailbox:
+This port needed seven additions to `$FN2600`, all in the mailbox:
 
 - **Four path buffers** (`FN_PATH_SEL0..SEL3`) rather than one. `OPEN_DIRECTORY`
   carries a path *and* a filter in one payload; a pending copy's source has to
@@ -127,6 +125,8 @@ This port needed six additions to `$FN2600`, all in the mailbox:
   characters, and recomposing the rows to do it means having their text — which
   on the WiFi screen arrives one `GET_SCAN_RESULT` at a time. Without this,
   every cursor step costs two round trips.
+- **`FN_BLIT_K36`** — the 36-column kernel, generated and served by the
+  cartridge, with a band row whose playfield the console moves itself.
 
 ## Scope
 
@@ -146,13 +146,13 @@ not a served image, so the flag would only unmount device slot 0 — which
 
 ## Known limitations
 
-- **The WiFi list is capped at twelve** with no paging, as on the Intellivision.
+- **The WiFi list is capped at nine** with no paging, as on the Intellivision.
 
 ## Tests
 
-`emu/*.lua` drive MAME against a live fujinet-pc. They compare **rendered glyph
-forms, not decoded text** — at 3×5, `S` and `5` are one picture, so decoding is
-lossy and would fail on real filenames.
+`emu/*.lua` drive MAME against a live fujinet-pc. They read the text the
+cartridge holds (`emu/k36.lua`, from the MAME device's `k36text` share), since
+the kernel's glyphs are code operands with no planes to decode.
 
     ./run.sh menutest     # the action menu opens, walks, cancels, dispatches
     ./run.sh cfgreset     # the sequence survives the RESET switch

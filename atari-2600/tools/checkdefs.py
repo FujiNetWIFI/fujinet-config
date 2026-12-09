@@ -89,6 +89,12 @@ PAIRS = {
     "FB_TEXT": "FN_BLIT_TEXT",
     "FB_PATH": "FN_BLIT_PATH",
     "FB_TCELL": "FN_BLIT_TCELL",
+    "FB_K36":  "FN_BLIT_K36",
+    "K36COL":  "FN_K36_COLS",
+    "K36ROW":  "FN_K36_ROWS",
+    "K36BK0":  "FN_K36_BANK0",
+    "K36NBK":  "FN_K36_NBANK",
+    "K36BACK": "FN_K36_BACK",
 }
 
 # Values the .inc composes rather than mirroring one-for-one.

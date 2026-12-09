@@ -11,43 +11,20 @@
 -- If the lobby fails before the boot, the slot is checked and put back here.
 
 package.path = (os.getenv("A2600_EMU") or ".") .. "/?.lua;" .. package.path
-local font = require("vcsfont")
+local k36 = require("k36")
 
-local T_BASE, T_PLANE_LEN, T_CELL_H, T_COLS = 0x1800, 0x80, 6, 12
+local T_COLS = k36.COLS
 local ROW0, SLOT, NHOSTS = 2, 7, 8
 local SLOTROW = ROW0 + SLOT
-local LBROW, HINTROW = ROW0 + NHOSTS, ROW0 + NHOSTS + 2
+local LBROW, HINTROW = ROW0 + NHOSTS, 13   -- the hint is the last row
 
 local sp, phase, waited, fails, original = nil, "boot", 0, 0, nil
 local sawboot = false
 
-local function keys(row)
-    local out = {}
-    for col = 0, T_COLS - 1 do
-        local plane, left, k = col // 2, (col % 2) == 0, 0
-        for line = 0, 4 do
-            local b = sp:readv_u8(T_BASE + plane*T_PLANE_LEN + row*T_CELL_H + line)
-            local ink = left and ((b >> 5) & 7) or ((b >> 1) & 7)
-            k = (k << 3) | ink
-        end
-        out[col] = k
-    end
-    return out
-end
-local function read_row(r)
-    local kk, s = keys(r), ""
-    for c = 0, T_COLS - 1 do s = s .. (font.glyph[kk[c]] or "?") end
-    return s
-end
+local function read_row(row) return k36.row(row) end
 local function name_at(r) return read_row(r):sub(2):gsub("%s+$", "") end
--- Compare a row against `want` by glyph form: at 3x5 'O' and '0' are one picture.
 local function row_is(r, want)
-    local kk = keys(r)
-    for c = 0, T_COLS - 1 do
-        local ch = c < #want and want:sub(c + 1, c + 1) or " "
-        if kk[c] ~= (font.key[ch] or font.key["?"]) then return false end
-    end
-    return true
+    return read_row(r) == (want .. string.rep(" ", T_COLS - #want)):upper()
 end
 local function show()
     for r = 0, 20 do
@@ -85,7 +62,7 @@ local function menu_pick(n)
 end
 local function type_char(ch)
     local i = ch - 32
-    local row, col = i // 12, i % 12
+    local row, col = i // 32, i % 32
     for _ = 1, row do enq({k="P1 Down"}) end
     for _ = 1, col do enq({k="P1 Right"}) end
     enq({k="P1 Button 1"})
