@@ -94,6 +94,16 @@ FNBLKM  EQU     $B5             ; bootlock
 FNTCOL  EQU     12              ; text columns
 FNTROW  EQU     21              ; text rows
 
+; The 36-column kernel, which the cartridge generates (vcs_k36.h): FB_K36 turns
+; it on or off, and while it is on a frame runs from bank K36BK0, or K36BK0 +
+; K36NBK on the odd frame, back to K36BACK in the bank that entered it.
+FB_K36  EQU     20
+K36COL  EQU     36
+K36ROW  EQU     14
+K36BK0  EQU     $10
+K36NBK  EQU     7
+K36BACK EQU     $17FD
+
 ; $1F20-$1FFB is the client's fixed tail: the cold stub, the bank trampolines,
 ; and anything else that must be at the same address from every bank.
 FNTAIL  EQU     $1F20

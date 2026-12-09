@@ -17,6 +17,7 @@
 ; thing in the fixed tail, so cfgtail.asm ORGs here and the address cannot
 ; drift away from this equate.
 CFGOTO  EQU     FNTAIL
+KGO     EQU     CFGOTO+3        ; CFGOTO without the stack reset: bank A, $1000
 
 ; The rest of the tail's entry points, for the same reason. config.asm ORGs
 ; each one at its equate and fails the build if the routine before it runs
@@ -37,25 +38,14 @@ CUEUP   EQU     15              ; a boot begins
 CUEOK   EQU     21              ; the image is in
 
 ; ---------------- the display ----------------
-; FN_T_PLANE(0..5) from firmware/include/fuji_mailbox.h. Here rather than in
-; fujidisp.inc because the tail reads them too, and the tail cannot include
-; code.
-TP0     EQU     $1800
-TP1     EQU     $1880
-TP2     EQU     $1900
-TP3     EQU     $1980
-TP4     EQU     $1A00
-TP5     EQU     $1A80
+; Every bank draws on the 36-column kernel (fujidisp36.inc), which the
+; cartridge generates from the text it is sent.
+TROWS   EQU     K36ROW
+TCOLS   EQU     K36COL
 
-TROWS   EQU     21              ; FN_T_ROWS
-TCELLH  EQU     6               ; FN_T_CELL_H; the sixth line is always blank
-TLINES  EQU     TROWS*TCELLH    ; 126 scanlines of text
-
-; NTSC colours. The frame and the bar share COLUPF, so a bar row's stretch of
-; the frame sides takes the bar colour.
+; NTSC text colours, one per row. The title strip and the selection bar are
+; the cartridge's (vcs_k36.h); the boot bar's green is COLHI.
         IFDEF   MONO
-COLFRM  EQU     $01             ; black on screen, nonzero for the kernel
-COLBAR  EQU     $01
 COLTTL  EQU     $0E
 COLPTH  EQU     $0E
 COLTXT  EQU     $0E
@@ -63,8 +53,6 @@ COLERR  EQU     $0E
 COLHNT  EQU     $0E
 COLHI   EQU     $0E
         ELSE
-COLFRM  EQU     $9A             ; light blue
-COLBAR  EQU     $84             ; blue: the selection bar and the title strip
 COLTTL  EQU     $1E             ; gold
 COLPTH  EQU     $9C             ; light blue
 COLTXT  EQU     $0E             ; white
@@ -75,7 +63,7 @@ COLHI   EQU     $C8             ; green: the progress bar, the keyboard caret
 
 ; RCOLS -- a bank's row colour table, RCOLTB: the title, the path row, the
 ; list, and the bank's own error and hint rows. A bank with any other shape
-; writes its 21 bytes out instead.
+; writes its TROWS bytes out instead.
 RCOLS   MACRO   ERR,HINT,{GLOBALSYMBOLS}
 RCOLTB:
 RCI     SET     0
@@ -131,7 +119,7 @@ WS_SELECT EQU   2
 WS_CONN EQU     3
 WS_FAIL EQU     4
 
-WSMAX   EQU     12              ; networks listed; one screen, no paging
+WSMAX   EQU     9               ; networks listed; one screen, no paging
 WSROW0  EQU     2               ; first list row; the OTHER row follows them
 
 ; Which field the keyboard is editing, in CFEFLD, and what it reports back in
@@ -199,23 +187,22 @@ CFTMPB  EQU     $8D
 EDCOL   EQU     $8F
 EDROW   EQU     $90
 
-; The display kernel's and the sound engine's, in the same landing ground and
-; safe for the same reason: the boot bank lets a cue finish before FNSWAP.
-ROWN    EQU     $91             ; the text row the kernel is on
-ROWEND  EQU     $92             ; the scanline that row's ink ends at
-BARY    EQU     $93             ; 6 * the row with a '>' in column 0, or $FF
+; The display's and the sound engine's, in the same landing ground and safe
+; for the same reason: the boot bank lets a cue finish before FNSWAP.
+BTPF1   EQU     $91             ; the boot bar's playfield mask, PF1 then PF2:
+BTPF2   EQU     $92             ;   the kernel reads the pair every frame
 SNDPTR  EQU     $94             ; the next note in SNDTAB; 0 is idle
 SNDDUR  EQU     $95             ; frames left on this note, minus one
 SNDVOL  EQU     $96             ; AUDV0 for this cue; 0 when nothing plays
 SAVSP   EQU     $97             ; the stack pointer, while the kernel uses S
-BTPF    EQU     $98             ; the boot bar's PF2; only the boot bank's
-                                ;   kernel reads it
 RDMAX   EQU     $99             ; the browser's READ_DIR_ENTRY maxlen
+K36PAR  EQU     $9D             ; the 36-column kernel's frame: 0 or 4
+KTROW   EQU     $9E             ; the row being composed, for its colour
 FRMPH   EQU     $9C             ; 1 while a blank frame runs out (FNFCHK)
 
 ; The action menu is a bank of its own. A bank enters it with CFSUB = which
 ; menu (below) and CFGOTO BANKMNU; it comes back with CFF_MENU set in CFFLAG
-; and CFSUB = the item chosen, or MNNONE for a cancel. The planes it painted
+; and CFSUB = the item chosen, or MNNONE for a cancel. The rows it painted
 ; over are the caller's to redraw.
 MN_HOSTS EQU    0
 MN_BROWSE EQU   1
@@ -228,10 +215,13 @@ CFCUT   EQU     $9A             ; the browser's rows whose name was cut, one bit
 HOSTSLN EQU     32              ; MAX_HOSTNAME_LEN: the stride in the reply
 NHOSTS  EQU     8               ; MAX_HOST_SLOTS
 DEVSLOT EQU     0               ; this console has one thing to mount into
-NAMELN  EQU     30              ; READ_DIR_ENTRY maxlen. NOT 31: at exactly 31
-                                ;   the firmware prepends icon bytes.
+NAMELN  EQU     2*TCOLS+2       ; READ_DIR_ENTRY maxlen. The firmware cuts a
+                                ;   longer name to maxlen-2 characters with
+                                ;   "..." in the middle; at 74 the half before
+                                ;   it fills the row, so a cut row reads as the
+                                ;   name's start, as the scroll does
 NAMEMX  EQU     128             ; the same, to boot or descend: a name of
                                 ;   NAMELN or more comes back cut with "..."
-NROWS   EQU     14              ; list rows
-ROW0    EQU     2               ; the first of them
-ROWERR  EQU     18              ; where a failure is reported
+ROW0    EQU     2               ; the first list row
+NROWS   EQU     10              ; list rows
+ROWERR  EQU     12              ; where a failure is reported

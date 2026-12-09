@@ -12,7 +12,7 @@
 ; not have to.
 ;
 ; No filename ever lands in console RAM either. A name goes cartridge -> text
-; plane to be drawn, and cartridge -> path buffer to be entered, and this
+; row to be drawn, and cartridge -> path buffer to be entered, and this
 ; program only ever holds an index. That is the ColecoVision port's lesson
 ; taken as far as it goes.
 ;
@@ -30,7 +30,8 @@
 
         ORG     $1000
 
-START:  lda     #0
+START:  jsr     K36ON
+        lda     #0
         sta     CFERR
         sta     CFSTEP
 
@@ -261,8 +262,8 @@ SKE:    lda     #3
         rts
 SKOK:   rts
 
-; POSLO -- A = low byte and X = high byte of CFPAGE * NROWS. NROWS is 14, so
-; 14 pages fit in a byte and the high byte only matters past entry 255.
+; POSLO -- A = low byte and X = high byte of CFPAGE * NROWS. The high byte
+; only matters past entry 255.
 POSLO:  lda     #0
         sta     CFWANT          ; scratch: the high byte accumulates here
         lda     CFPAGE
@@ -365,13 +366,12 @@ DRAW:   jsr     SCINIT
 ; Row 1 is WHERE YOU ARE. The console cannot read the path buffer back -- the
 ; page it is written through is write-only -- so the cartridge renders it,
 ; tail-anchored, because the interesting end of "/games/atari/" is the right
-; one and there are twelve columns. Before FN_BLIT_PATH this row could only
-; show a page number.
+; one. Before FN_BLIT_PATH this row could only show a page number.
         lda     #FP_SEL0
         sta     FNRSEL+FH_PATHO
         lda     FNPLNL
         sec
-        sbc     #FNTCOL
+        sbc     #TCOLS
         bcs     DRP1
         lda     #0
 DRP1:   sta     FNRSEL+FH_BLTSL
@@ -381,7 +381,7 @@ DRP1:   sta     FNRSEL+FH_BLTSL
         sta     FNRSEL+FH_BLTDL
         lda     #0
         sta     FNRSEL+FH_BLTDH
-        lda     #FNTCOL
+        lda     #TCOLS
         sta     FNRSEL+FH_BLTCN
         lda     #FB_PATH
         jsr     FNBGO
@@ -414,7 +414,7 @@ DRLOOP: stx     CFWANT
 DRNC:   lda     #' '
 DRC:    sta     FNRSEL+FH_TCHR
         ldx     #0
-        ldy     #FNTCOL-1
+        ldy     #TCOLS-1
         jsr     PUTRPL
         jsr     FNENDR
         jsr     MKCUT
@@ -555,7 +555,7 @@ SCROW:  lda     CFSEL
         lda     #'>'
         sta     FNRSEL+FH_TCHR
         ldx     CFMENU
-        ldy     #FNTCOL-1
+        ldy     #TCOLS-1
         jsr     PUTRPL
         jmp     FNENDR
 
@@ -589,7 +589,7 @@ SCTICK: lda     CFMLEN
         jsr     WALK
         bne     SCOFF
         jsr     NMLEN
-        cpx     #FNTCOL
+        cpx     #TCOLS
         bcc     SCOFF           ; it fits after all
         lda     #1
         sta     CFMLEN
@@ -610,7 +610,7 @@ SCSTEP: lda     #SC_STEP
         jsr     NMLEN
         txa
         sec
-        sbc     #FNTCOL-1       ; the last offset that fills the row
+        sbc     #TCOLS-1       ; the last offset that fills the row
         cmp     CFMENU
         bne     SCDRAW
         lda     #$FF
@@ -772,6 +772,7 @@ THINT:  DB      "SEL=UP",0
 
         INCLUDE "ui.inc"
         INCLUDE "fujilib.inc"
-        INCLUDE "fujidisp.inc"
+
+        INCLUDE "fujidisp36.inc"
 
         END

@@ -15,10 +15,10 @@
 -- is held back for LAG seconds after each launch, so the spin is timed too.
 
 package.path = (os.getenv("A2600_EMU") or ".") .. "/?.lua;" .. package.path
-local font = require("vcsfont")
+local k36 = require("k36")
 
-local T_BASE, T_PLANE_LEN, T_CELL_H, T_COLS = 0x1800, 0x80, 6, 12
-local ROW0, NHROWS, NBROWS = 2, 9, 14   -- host rows with the lobby; browser rows
+local T_COLS = k36.COLS
+local ROW0, NHROWS, NBROWS = 2, 9, 10   -- host rows with the lobby; browser rows
 local LINES, PICTURE, BLANKSLACK = 262, 40, 6
 local LINE = 76 / 1193182               -- seconds per scanline, NTSC
 local LAG = 0.02                        -- seconds per round trip
@@ -95,18 +95,7 @@ local function finish()
     st = nil
 end
 
-local function read_row(row)
-    local s = ""
-    for col = 0, T_COLS - 1 do
-        local plane, left, k = col // 2, (col % 2) == 0, 0
-        for line = 0, 4 do
-            local b = sp:readv_u8(T_BASE + plane * T_PLANE_LEN + row * T_CELL_H + line)
-            k = (k << 3) | (left and ((b >> 5) & 7) or ((b >> 1) & 7))
-        end
-        s = s .. (font.glyph[k] or "?")
-    end
-    return s
-end
+local function read_row(row) return k36.row(row) end
 local function name_at(r) return (read_row(r):sub(2):gsub("%s+$", "")) end
 local function find(pred)
     for r = ROW0, ROW0 + NBROWS - 1 do

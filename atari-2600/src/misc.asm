@@ -46,8 +46,6 @@
         CPU     6502
         INCLUDE "vcs.inc"
 
-FNLRRPL EQU     1
-
         INCLUDE "fujinet.inc"
         INCLUDE "cfgdefs.inc"
 
@@ -65,12 +63,14 @@ AC_SMAC EQU     204             ; char[18]
 CPROWS  EQU     3               ; the source, under its label
 CPROWD  EQU     5               ; the destination
 CPROWM  EQU     7               ; what happened
-CPROWE  EQU     18
+CPROWE  EQU     ROWERR
+LBLW    EQU     8               ; the info screen's label column
 CPWAIT  EQU     180             ; frames to hold the result before going back
 
         ORG     $1000
 
-START:  lda     #0
+START:  jsr     K36ON
+        lda     #0
         sta     CFERR
         sta     CFSTEP
         sta     CFMOPN
@@ -125,9 +125,7 @@ IDRAW:   jsr     FNCLS
         cmp     #FNEOK
         bne     IDRBAD
 
-        ; Twelve columns will not hold a label and a value on one row, so each
-        ; field gets a label row and a value row. Eight fields, sixteen rows,
-        ; and the screen is twenty-one.
+        ; A label, padded to LBLW, and its value on one row.
         ldx     #0              ; index into FIELDS
         ldy     #ROW0           ; the row being written
 IDRF:    sty     CFWANT
@@ -138,31 +136,38 @@ IDRF:    sty     CFWANT
         inx
         stx     CFCNT
 
-        ; The label.
+        lda     CFWANT
+        jsr     FNROWA
         lda     LBLLO-1,x
         sta     FNPTRL
         lda     LBLHI-1,x
         sta     FNPTRH
-        lda     CFWANT
-        jsr     FNRSTR
+        ldy     #0
+IDRL1:  lda     (FNPTRL),y
+        beq     IDRL2
+        sta     FNRSEL+FH_TCHR
+        iny
+        bne     IDRL1           ; always
+IDRL2:  lda     #' '
+IDRL3:  sta     FNRSEL+FH_TCHR
+        iny
+        cpy     #LBLW
+        bcc     IDRL3
 
-        ; The value, straight from the reply window.
-        lda     CFWANT
-        clc
-        adc     #1
-        pha
-        ldx     CFSEL
-        ldy     #FNTCOL
-        pla
-        jsr     FNRRPL
+        ldx     CFSEL           ; the value, straight from the reply window
+        ldy     #TCOLS-LBLW
+IDRV1:  lda     FNRPLY,x
+        beq     IDRV2
+        sta     FNRSEL+FH_TCHR
+        inx
+        dey
+        bne     IDRV1
+IDRV2:  jsr     FNENDR
 
         ldx     CFCNT
-        lda     CFWANT
-        clc
-        adc     #2
-        tay
-        cpy     #ROW0+18
-        bcc     IDRF
+        ldy     CFWANT
+        iny
+        bne     IDRF            ; always: FIELDS ends it
 IDRDONE: lda     #(ITHINT)&$FF
         sta     FNPTRL
         lda     #(ITHINT)>>8
@@ -188,7 +193,7 @@ IDRBAD:  jsr     SNDERR
         rts
 
 ; The fields, as reply offsets, terminated by $FF. Every one is below 256, so
-; the offset is a byte and FNRRPL can reach it with X alone.
+; the offset is a byte and X alone reaches it.
 FIELDS: DB      AC_SSID, AC_SIP, AC_SGW, AC_SDNS, AC_SMAC, AC_VER, $FF
 
 LBLLO:  DB      (LSSID)&$FF, (LIP)&$FF, (LGW)&$FF, (LDNS)&$FF
@@ -352,7 +357,7 @@ CDRAW:   jsr     FNCLS
 PATHR2: sta     FNRSEL+FH_PATHO
         lda     FNPLNL
         sec
-        sbc     #FNTCOL
+        sbc     #TCOLS
         bcs     PR21
         lda     #0
 PR21:   sta     FNRSEL+FH_BLTSL
@@ -364,7 +369,7 @@ PR21:   sta     FNRSEL+FH_BLTSL
 PATHRW: sta     FNRSEL+FH_BLTDL
         lda     #0
         sta     FNRSEL+FH_BLTDH
-        lda     #FNTCOL
+        lda     #TCOLS
         sta     FNRSEL+FH_BLTCN
         lda     #FB_PATH
         jmp     FNBGO
@@ -389,17 +394,19 @@ TFROM:  DB      "FROM",0
 TTO:    DB      "TO",0
 CTHINT:  DB      "FIRE=BACK",0
 
-; Row colours for the kernel: each label above its value.
+; Row colours: the copy's labels above their paths, which the info screen's
+; rows share.
 RCOLTB: DB      COLTTL,COLTXT
-        REPT    6
+        REPT    3
         DB      COLPTH,COLTXT
         ENDM
-        DB      COLTXT,COLTXT,COLTXT,COLTXT,COLERR,COLHNT,COLTXT
+        DB      COLTXT,COLTXT,COLTXT,COLTXT,COLERR,COLHNT
         IF      *-RCOLTB<>TROWS
         FATAL   "RCOLTB is not one byte per row"
         ENDIF
 
         INCLUDE "fujilib.inc"
-        INCLUDE "fujidisp.inc"
+
+        INCLUDE "fujidisp36.inc"
 
         END

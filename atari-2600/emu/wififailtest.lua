@@ -12,9 +12,9 @@
 --   fail     SELECT on WIFI FAILED must skip to the hosts
 
 package.path = (os.getenv("A2600_EMU") or ".") .. "/?.lua;" .. package.path
-local font = require("vcsfont")
+local k36 = require("k36")
 
-local T_BASE, T_PLANE_LEN, T_CELL_H, T_COLS = 0x1800, 0x80, 6, 12
+local T_COLS = k36.COLS
 local FNRPLY, CFTMPA, STEPWS, WFOFF = 0x1B00, 0x8C, 4, 6
 local mode = os.getenv("WFMODE") or "rescan"
 
@@ -29,18 +29,7 @@ _G._wf_reply = sp:install_read_tap(FNRPLY, FNRPLY, "wifistatus", function(_, dat
     if fake and step == STEPWS then return WFOFF end
 end)
 
-local function read_row(row)
-    local s = ""
-    for col = 0, T_COLS - 1 do
-        local plane, left, k = col // 2, (col % 2) == 0, 0
-        for line = 0, 4 do
-            local b = sp:readv_u8(T_BASE + plane*T_PLANE_LEN + row*T_CELL_H + line)
-            k = (k << 3) | (left and ((b >> 5) & 7) or ((b >> 1) & 7))
-        end
-        s = s .. (font.glyph[k] or "?")
-    end
-    return s
-end
+local function read_row(row) return k36.row(row) end
 local function dump(what)
     print("FAIL: " .. what .. "; the screen reads:")
     for r = 0, 20 do

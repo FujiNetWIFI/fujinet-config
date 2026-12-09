@@ -40,14 +40,15 @@ FNLCHK  EQU     1
         INCLUDE "fujinet.inc"
         INCLUDE "cfgdefs.inc"
 
-WSROWE  EQU     18              ; the error line
-WSROWH  EQU     20              ; the hint
+WSROWE  EQU     ROWERR          ; the error line
+WSROWH  EQU     ROWERR+1        ; the hint
 WSTRIES EQU     20              ; connect polls, about two seconds apart
 WSWAIT  EQU     120             ; frames between them, and WIFI FAILED's pause
 
         ORG     $1000
 
-START:  lda     #0
+START:  jsr     K36ON
+        lda     #0
         sta     CFERR
         sta     CFSTEP
         sta     CFMOPN
@@ -370,7 +371,7 @@ DRL1:   lda     CFTMPB
 DRL2:   lda     #' '
 DRL3:   sta     FNRSEL+FH_TCHR
         ldx     #0
-        ldy     #FNTCOL-1
+        ldy     #TCOLS-1
 DRL4:   lda     FNRPLY,x
         beq     DRL5
         sta     FNRSEL+FH_TCHR
@@ -557,6 +558,7 @@ THINT:  DB      "SEL=SKIP",0
 
         INCLUDE "ui.inc"
         INCLUDE "fujilib.inc"
-        INCLUDE "fujidisp.inc"
+
+        INCLUDE "fujidisp36.inc"
 
         END

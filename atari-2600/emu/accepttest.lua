@@ -9,33 +9,15 @@
 -- leaves a slot named after itself has changed the user's configuration.
 
 package.path = (os.getenv("A2600_EMU") or ".") .. "/?.lua;" .. package.path
-local font = require("vcsfont")
+local k36 = require("k36")
 
-local T_BASE, T_PLANE_LEN, T_CELL_H, T_COLS = 0x1800, 0x80, 6, 12
+local T_COLS = k36.COLS
 local ROW0, SLOT, EDROWV = 2, 3, 1
 local SLOTROW = ROW0 + SLOT
 
 local sp, phase, waited, fails = nil, "boot", 0, 0
 
-local function read_keys(row)
-    local out = {}
-    for col = 0, T_COLS - 1 do
-        local plane, left, key = col // 2, (col % 2) == 0, 0
-        for line = 0, 4 do
-            local b = sp:readv_u8(T_BASE + plane * T_PLANE_LEN
-                                         + row * T_CELL_H + line)
-            local ink = left and ((b >> 5) & 7) or ((b >> 1) & 7)
-            key = (key << 3) | ink
-        end
-        out[col] = key
-    end
-    return out
-end
-local function read_row(row)
-    local keys, s = read_keys(row), ""
-    for col = 0, T_COLS - 1 do s = s .. (font.glyph[keys[col]] or "?") end
-    return s
-end
+local function read_row(row) return k36.row(row) end
 local function dump(what)
     print("FAIL: " .. what .. "; the screen reads:")
     for r = 0, 20 do
@@ -69,7 +51,7 @@ local function reset_queue() queue, qi, qtick = {}, 1, 0 end
 
 local function type_char(ch)
     local i = ch - 32
-    local row, col = i // 12, i % 12
+    local row, col = i // 32, i % 32
     for _ = 1, row do enqueue({k = "P1 Down"}) end
     for _ = 1, col do enqueue({k = "P1 Right"}) end
     enqueue({k = "P1 Button 1"})

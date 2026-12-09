@@ -1,8 +1,8 @@
 ; cfgtail.asm -- CONFIG's fixed half: the cold stub, the bank trampoline, and
 ; what every bank shares.
 ;
-; $1800-$1F1F is the mailbox -- text planes, reply window, control page, TX
-; page, status -- and the cartridge paints it. The client owns $1F20-$1FFB,
+; $1800-$1F1F is the mailbox -- reply window, control page, TX page, status --
+; and the cartridge paints it. The client owns $1F20-$1FFB,
 ; which fuji_mailbox.h calls the fixed tail, plus the vectors.
 ;
 ; CFGOTO switches bank. The store that switches is the last instruction
@@ -52,9 +52,13 @@ CUE     MACRO   OFF
 ; write. One parked access, and a bank op ignores its data anyway.
 ;
 ; It also resets the stack: banks leave from inside APPVBL and never return,
-; so each switch would otherwise strand a return address on it.
+; so each switch would otherwise strand a return address on it. The 36-column
+; kernel enters at KGO, past the reset, because S is the kernel's by then.
         ldx     #$FF
         txs
+        IF      * <> KGO
+        FATAL   "KGO is not CFGOTO's tax"
+        ENDIF
         tax
         sta     FNRSEL+FH_BANK,x
         jmp     $1000
@@ -124,30 +128,9 @@ SK9:    pla
 
 ; ---------------------------------------------------------------------------
 ; VBTAIL -- the end of the frame's blanking, called by DLOOP after APPVBL with
-; TIM64T already counting down to the first visible line.
-;
-; It finds the selection bar's row. The '>' in column 0 IS the selection on
-; every list, so reading the bar off the planes means no screen has to tell
-; the kernel anything, and an open menu's cursor wins because it is the lowest.
-; '>' is the only glyph whose left column reads $40 on line 1 and $20 on line 2.
+; TIM64T already counting down to the first visible line. The selection bar
+; needs nothing here: the cartridge finds the '>' and colours its row.
         AT      VBTAIL
-        ldy     #TCELLH*17      ; the menu's last row
-VBT1:   lda     TP0+1,y
-        and     #$E0
-        cmp     #$40
-        bne     VBT2
-        lda     TP0+2,y
-        and     #$E0
-        cmp     #$20
-        beq     VBT3
-VBT2:   tya
-        sec
-        sbc     #TCELLH
-        tay
-        cpy     #TCELLH*2       ; rows 0 and 1 are a title and a path
-        bcs     VBT1
-        ldy     #$FF            ; no row: never equal to 6 * a row
-VBT3:   sty     BARY
         jsr     SNDTIK
 VBT4:   bit     TIMINT
         bpl     VBT4
