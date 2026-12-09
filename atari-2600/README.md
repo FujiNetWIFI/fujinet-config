@@ -93,7 +93,7 @@ undiscoverable binding is the same as no binding. The hosts menu carries INFO,
 RENAME and WIFI; the browser's carries UP DIR, FILTER, INFO, COPY and
 COPY HERE; the keyboard's carries ACCEPT, CANCEL and CLEAR. The lobby needs no
 menu: it is a GAME LOBBY row under the eight slots, as on the 5200, and boots
-`ec.tnfs.io/atari2600/lobby.a26`.
+`ec.tnfs.io/atari2600/lobby36.a26`.
 
 ## The keyboard
 

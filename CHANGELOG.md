@@ -1,6 +1,7 @@
 ## 2026-12-09
 
 * [Atari 2600] - CONFIG shows 36 columns by 14 rows on every screen, on a text kernel the cartridge generates, so whole filenames, SSIDs and host names fit; the keyboard is three rows of 32, and the boot bar is a green band.
+* [Atari 2600] - GAME LOBBY boots the 36-column lobby, `ec.tnfs.io/atari2600/lobby36.a26`.
 
 ## 2026-12-05
 

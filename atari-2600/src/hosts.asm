@@ -616,10 +616,11 @@ WRHE:   lda     #2
         sta     CFSTEP
 WRHOK:  rts
 
-; The lobby's host and ROM: TNFS://ec.tnfs.io/atari2600/lobby.a26.
+; The lobby's host and ROM: TNFS://ec.tnfs.io/atari2600/lobby36.a26, the lobby
+; on this 36-column kernel. Older firmware boots lobby.a26, the 12-column one.
 LBHOST: DB      "ec.tnfs.io",0
 LBHLEN  EQU     10
-LBPATH: DB      "/atari2600/lobby.a26",0
+LBPATH: DB      "/atari2600/lobby36.a26",0
 
 TTITLE: DB      "FN HOSTS",0
 TCOPYT: DB      "COPY TO",0
