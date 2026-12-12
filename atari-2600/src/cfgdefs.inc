@@ -187,6 +187,13 @@ CFTMPB  EQU     $8D
 EDCOL   EQU     $8F
 EDROW   EQU     $90
 
+; The keyboard bank's KeyPortari: the byte it last saw on SWCHA bits 0-6, the
+; frames to a held key's repeat, and whether a key has been typed this edit,
+; after which the four characters a left stick looks like are characters too.
+EDKLST  EQU     $A5
+EDKREP  EQU     $A6
+EDKTYP  EQU     $A7
+
 ; The display's and the sound engine's, in the same landing ground and safe
 ; for the same reason: the boot bank lets a cue finish before FNSWAP.
 BTPF1   EQU     $91             ; the boot bar's playfield mask, PF1 then PF2:

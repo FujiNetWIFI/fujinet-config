@@ -105,6 +105,17 @@ Intellivision uses six rows of sixteen for the same trick.
 The cursor is a `^` on the blank line under its row, because colour is per row
 and a cell cannot be picked out; that row is green.
 
+A [KeyPortari](https://github.com/Al-Nafuur/KeyPortari) in its 7-bit ASCII mode
+(DIP 2-3-4 ON OFF ON) types straight in:
+- **Keys:** a held key's character arrives on SWCHA bits 0-6, which CONFIG
+  appends. ENTER accepts, ESC cancels and BACKSPACE deletes.
+- **Telling a key from the stick:** a key holds bit 7 high, which the left
+  stick pushed right never does, and most keys move the right port's nibble
+  too. Only `o`, `_`, `?` and `/` read exactly as the left stick (up, down,
+  left, up-left). They count as the stick until another key has been typed in
+  that edit.
+- **A joystick in the right port** types characters on this screen.
+
 ## What the cartridge had to learn
 
 This port needed seven additions to `$FN2600`, all in the mailbox:

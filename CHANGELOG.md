@@ -1,3 +1,7 @@
+## 2026-12-12
+
+* [Atari 2600] - A KeyPortari keyboard adapter in its ASCII mode types straight into the SSID, password, host name and filter fields: ENTER accepts, ESC cancels, BACKSPACE deletes. The on-screen keyboard still works.
+
 ## 2026-12-09
 
 * [Atari 2600] - CONFIG shows 36 columns by 14 rows on every screen, on a text kernel the cartridge generates, so whole filenames, SSIDs and host names fit; the keyboard is three rows of 32, and the boot bar is a green band.
