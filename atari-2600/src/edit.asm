@@ -22,6 +22,13 @@
 ; cell. Its column is shown by a '^' on the blank line beneath its row, which
 ; is why the grid is double-spaced.
 ;
+; A KEYPORTARI in its ASCII mode types straight in: its byte arrives on SWCHA
+; bits 0-6 while a key is held, ENTER accepts, ESC cancels, BACKSPACE deletes.
+; Bit 7 reads high under a key, which a left stick pushed right never does,
+; and a key changes the right port's nibble too. Only 'o', '_', '?' and '/'
+; read exactly as the left stick (up, down, left, up-left): they count as the
+; stick until another key has been typed in this edit.
+;
 ; Entry contract. The caller sets CFEFLD (which field), CFRET (which bank to
 ; come back to), and has already prepared path buffer 3 -- FP_SEED to edit the
 ; existing value, FP_RST to start empty. On the way out this sets CFSUB to
@@ -54,6 +61,10 @@ START:  jsr     K36ON
         lda     #0
         sta     EDCOL          ; grid column
         sta     EDROW          ; grid row
+        sta     EDKTYP
+        lda     SWCHA          ; a key already held is not typed
+        and     #$7F
+        sta     EDKLST
 
         ; Everything this bank does is to buffer 3, so select it once.
         lda     #FP_SEL3
@@ -76,7 +87,13 @@ STMENU: lda     CFFLAG
         jmp     STDRAW
 
 ; ---------------------------------------------------------------------------
-APPVBL: jsr     INREPT
+APPVBL: jsr     EDKEY           ; a KeyPortari key: typed, and no stick
+        bcc     AV0
+        jsr     INREPT
+        and     #$FF-INDIRS
+        sta     CFKEY
+        jmp     AVGRID
+AV0:    jsr     INREPT
         sta     CFKEY
 
 AVGRID: lda     CFKEY
@@ -150,11 +167,67 @@ EDCH:   lda     EDROW
         rts
 
 ; ---------------------------------------------------------------------------
+; EDKEY -- the KeyPortari. Carry set while one of its keys is held (so the
+; stick is ignored), and a key newly down, or repeating, acted on.
+EDKEY:  lda     SWCHA
+        bpl     EDKNO           ; the left stick pushed right: no key
+        cmp     #$FF
+        beq     EDKNO           ; nothing held
+        tax
+        and     #$0F            ; the right port's nibble moved: a key
+        cmp     #$0F
+        bne     EDK1
+        txa                     ; up and down at once: no stick does that
+        and     #$30
+        beq     EDK1
+        lda     EDKTYP          ; looks like the left stick: a stick until
+        beq     EDKNO           ;   something has been typed
+EDK1:   txa
+        and     #$7F
+        cmp     EDKLST
+        beq     EDKHLD
+        sta     EDKLST
+        ldx     #INDLAY
+        stx     EDKREP
+        bne     EDKACT          ; always
+EDKHLD: dec     EDKREP          ; held: repeat
+        bne     EDKYES
+        ldx     #INRATE
+        stx     EDKREP
+EDKACT: ldx     #1
+        stx     EDKTYP
+        cmp     #$0D
+        beq     EDKOK
+        cmp     #$1B
+        beq     EDKNOP
+        cmp     #$08
+        bne     EDK2
+        jsr     EDBS
+        jmp     EDKYES
+EDK2:   cmp     #' '
+        bcc     EDKYES          ; another special key: nothing here
+        jsr     EDPUT
+EDKYES: sec
+        rts
+EDKNO:  lda     SWCHA
+        and     #$7F
+        sta     EDKLST
+        clc
+        rts
+EDKOK:  lda     #0              ; ENTER: ACCEPT
+        jmp     MNDISP
+EDKNOP: lda     #1              ; ESC: CANCEL
+        jmp     MNDISP
+
+; ---------------------------------------------------------------------------
 ; EDTYPE -- FIRE. Append the character, or back one up.
 EDTYPE: jsr     EDCH
         cmp     #EDDEL
         beq     EDBS
-        sta     CFTMPA          ; the character to append
+        ; fall into EDPUT
+
+; EDPUT -- append character A, if the field has room.
+EDPUT:  sta     CFTMPA          ; the character to append
 
         ldy     CFEFLD
         lda     EDMAXT,y
