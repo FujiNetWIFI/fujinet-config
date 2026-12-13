@@ -1,6 +1,7 @@
 ## 2026-12-12
 
 * [Atari 2600] - A KeyPortari keyboard adapter in its ASCII mode types straight into the SSID, password, host name and filter fields: ENTER accepts, ESC cancels, BACKSPACE deletes. The on-screen keyboard still works.
+* [CoCo] - On a CoCo 3, pressing W or R on a drive and then BREAK no longer hangs CONFIG on a solid green screen.
 
 ## 2026-12-09
 
