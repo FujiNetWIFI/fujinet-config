@@ -87,6 +87,8 @@ static const byte basic_task1_map[8] = { 0x38, 0x30, 0x31, 0x32, 0x33, 0x3D, 0x3
 
 byte composite;
 static bool mono;
+/* True while task 1 maps this program and the screen; drawing at any other time crashes. */
+static bool window_mapped;
 
 static void load_palette(void)
 {
@@ -113,6 +115,9 @@ static void draw(byte x, byte y)
   const byte *g;
   byte fg, bg, i, b;
   bool thick = false;
+
+  if (!window_mapped)
+    return;
 
   if (role & INVERTED)
   {
@@ -165,6 +170,9 @@ static void clear_screen(void)
   byte *dst = WIN;
   unsigned lines = SCREEN_ROWS * GLYPH_ROWS;
 
+  if (!window_mapped)
+    return;
+
   while (lines--)
   {
     GFX_ENTER();
@@ -182,6 +190,7 @@ void txt_open(void)
   mono = colorset < MONO_SETS;
   INTS_OFF();
   memcpy((void *)0xFFA8, task1_map, sizeof(task1_map));
+  window_mapped = true;
   INTS_RESTORE();
   clear_screen();
   INTS_OFF();
@@ -213,6 +222,7 @@ void txt_close(void)
   INTS_OFF();
   *(byte *)0xFF91 = 0;
   memcpy((void *)0xFFA8, basic_task1_map, sizeof(basic_task1_map));
+  window_mapped = false;
   *(byte *)0xFF98 = 0;
   *(byte *)0xFF99 = 0;
   *(byte *)0xFF9A = 0;
