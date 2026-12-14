@@ -308,6 +308,13 @@ HDSubState input_hosts_and_devices_devices(void)
       mount_and_boot_lobby();
       screen_hosts_and_devices_devices();
       return HD_DEVICES;
+    case KEY_RETURN:
+      if (select_file_image_dir(bar_get()))
+      {
+        smartkeys_sound_play(SOUND_CONFIRM);
+        return HD_DONE;
+      }
+      return HD_DEVICES;
     case KEY_SMART_IV:
       hosts_and_devices_eject(bar_get());
       return HD_DEVICES;

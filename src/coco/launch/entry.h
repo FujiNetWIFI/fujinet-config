@@ -28,6 +28,7 @@ typedef enum
 #define ENTRY_INFO  1
 #define ENTRY_FILES 2
 #define ENTRY_HOSTS 3
+#define ENTRY_IMAGE_DIR 4 /* FILES in the folder of device_slot's image */
 
 /* An eject or mode change in slot 0 takes CONFIG's disk out of drive 0. Remounting loads the
    firmware's built-in CONFIG, so only do it after one of those. */

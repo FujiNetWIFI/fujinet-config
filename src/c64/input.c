@@ -423,6 +423,8 @@ HDSubState input_hosts_and_devices_devices(void)
 		return HD_HOSTS;
 	case KEY_ESCAPE:
 		return HD_DONE;
+	case KEY_RETURN:
+		return select_file_image_dir(bar_get()) ? HD_DONE : HD_DEVICES;
 	case 'E':
 	case 'e':
 		hosts_and_devices_eject(bar_get());

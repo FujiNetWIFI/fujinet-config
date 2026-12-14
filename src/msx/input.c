@@ -255,6 +255,11 @@ HDSubState input_hosts_and_devices_devices(void)
       bar_clear(false);
       // gotoxy(0,0); cprintf("Hosts!");
       return HD_HOSTS;
+    case KEY_RETURN:
+      if (!select_file_image_dir(bar_get()))
+        return HD_DEVICES;
+      screen_should_be_cleared = true;
+      return HD_DONE;
     case 'E':
     case 'e':
       hosts_and_devices_eject(bar_get());

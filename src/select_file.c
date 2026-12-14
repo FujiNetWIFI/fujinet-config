@@ -382,6 +382,36 @@ void select_file_done(void)
     state = SELECT_SLOT;
 }
 
+// Open the browser on slot ds's host, in the folder its image came from.
+bool select_file_image_dir(unsigned char ds)
+{
+  char *p;
+
+  if (deviceSlots[ds].file[0] == 0)
+    return false;
+  selected_device_slot = ds;
+  selected_host_slot = deviceSlots[ds].hostSlot;
+  strcpy(selected_host_name, (char *)hostSlots[selected_host_slot & (FUJI_MAX_HOSTS - 1)]);
+  if (selected_host_name[0] == 0)
+    return false;
+
+  // Keep up to the last '/' if it fits in path; otherwise open the root.
+  fuji_get_device_filename(ds, response);
+  p = strrchr(response, '/');
+  if (response[0] != '/' || p == NULL || p >= response + sizeof(path) - 1)
+    p = response;
+  p[1] = 0;
+  response[0] = '/';
+
+  // select_file() reopens source_path when backToFiles is set; PMD 85 keeps path.
+  strcpy(source_path, response);
+  strcpy(path, response);
+  filter[0] = 0;
+  backToFiles = true;
+  state = SELECT_FILE;
+  return true;
+}
+
 void select_file(void)
 {
   char visibleEntries = 0;

@@ -381,35 +381,16 @@ HDSubState input_hosts_and_devices_hosts(void)
   }
 }
 
-// Open the file browser on the host and folder of the selected slot's image.
+// Open the file browser in the folder the selected slot's image came from.
 static HDSubState input_devices_browse_image_dir(void)
 {
-  unsigned char hs;
-  char *p;
+  unsigned char ds = bar_get() - DEVICES_START_Y;
+  unsigned char hs = deviceSlots[ds].hostSlot;
 
-  selected_device_slot = bar_get() - DEVICES_START_Y;
-  hs = deviceSlots[selected_device_slot].hostSlot;
-  if (deviceSlots[selected_device_slot].file[0] == 0 || hs >= FUJI_MAX_HOSTS
-      || hostSlots[hs][0] == 0)
+  // Don't go in a TNFS host if wifi is disabled.
+  if (!wifiEnabled && hs < FUJI_MAX_HOSTS && strcmp((char *) hostSlots[hs], "SD") != 0)
     return HD_DEVICES;
-  if (!wifiEnabled && strcmp((char *) hostSlots[hs], "SD") != 0)
-    return HD_DEVICES;
-
-  fuji_get_device_filename(selected_device_slot, response);
-  p = strrchr(response, '/');
-  if (response[0] != '/' || p == NULL || p - response >= 223)
-    p = response;
-  p[1] = 0;
-  response[0] = '/';
-
-  // select_file() opens source_path when backToFiles is set.
-  strcpy(source_path, response);
-  memset(filter, 0, 32);
-  backToFiles = true;
-  selected_host_slot = hs;
-  strcpy(selected_host_name, (char *) hostSlots[hs]);
-  state = SELECT_FILE;
-  return HD_DONE;
+  return select_file_image_dir(ds) ? HD_DONE : HD_DEVICES;
 }
 
 HDSubState input_hosts_and_devices_devices(void)

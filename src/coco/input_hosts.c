@@ -89,6 +89,14 @@ HDSubState input_hosts_and_devices_devices(void)
   case 'l':
     mount_and_boot_lobby();
     return HD_DEVICES;
+  case KEY_ENTER:
+    // FILES opens the image's folder (select_file_image_dir()) on backToFiles.
+    selected_device_slot = (byte)bar_get();
+    if (deviceSlots[selected_device_slot].file[0] == 0)
+      break;
+    backToFiles = true;
+    state = SELECT_FILE;
+    return HD_DONE;
   case 'R':
   case 'r':
     selected_device_slot = (byte)bar_get();

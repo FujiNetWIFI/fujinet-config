@@ -526,6 +526,8 @@ HDSubState input_hosts_and_devices_devices(void)
         bar_down();
         selected_device_slot = bar_get();
         return HD_DEVICES;
+    case KEY_RETURN:
+        return select_file_image_dir(bar_get()) ? HD_DONE : HD_DEVICES;
     case 'e':
     case 'E':
         // Eject

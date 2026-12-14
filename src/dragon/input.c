@@ -491,6 +491,10 @@ HDSubState input_hosts_and_devices_devices(void)
 	case 'c':
 		state = SHOW_INFO;
 		return HD_DONE;
+	case KEY_ENTER:
+		if (select_file_image_dir((byte)bar_get()))
+			return HD_DONE;
+		break;
 	case 'E':
 	case 'e':
 		hosts_and_devices_eject((byte)bar_get());

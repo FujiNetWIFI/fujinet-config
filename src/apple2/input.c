@@ -682,6 +682,8 @@ HDSubState input_hosts_and_devices_devices(void)
         selected_device_slot += MAX_SMARTPORT;
       selected_host_slot = 0;
       return HD_HOSTS;
+    case KEY_RETURN:
+      return select_file_image_dir(bar_get_device()) ? HD_DONE : HD_DEVICES;
     case 'E':
     case 'e':
       selected_device_slot=bar_get_device();

@@ -19,7 +19,9 @@ bool backFromCopy = false;
 
 int main(void)
 {
-  if (entry_take() == ENTRY_FILES)
+  unsigned char e = entry_take();
+
+  if (e != ENTRY_NONE)
   {
     selected_host_slot = ENTRY_DATA->host_slot;
     selected_device_slot = ENTRY_DATA->device_slot;
@@ -29,6 +31,11 @@ int main(void)
   fuji_get_host_slots(&hostSlots[0], FUJI_MAX_HOSTS);
   strcpy(selected_host_name, (char *)hostSlots[selected_host_slot]);
   state = SELECT_FILE;
+  if (e == ENTRY_IMAGE_DIR)
+  {
+    fuji_get_device_slots(deviceSlots, FUJI_MAX_DISKS);
+    select_file_image_dir(selected_device_slot);
+  }
 
   while (true)
   {
