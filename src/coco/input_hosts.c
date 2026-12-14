@@ -10,6 +10,8 @@
 #include "../globals.h"
 #include "../key_codes.h"
 #include "../hosts_and_devices.h"
+#include "../image_dir.h"
+#include "launch/entry.h"
 
 HDSubState input_hosts_and_devices_hosts(void)
 {
@@ -90,13 +92,10 @@ HDSubState input_hosts_and_devices_devices(void)
     mount_and_boot_lobby();
     return HD_DEVICES;
   case KEY_ENTER:
-    // FILES opens the image's folder (select_file_image_dir()) on backToFiles.
-    selected_device_slot = (byte)bar_get();
-    if (deviceSlots[selected_device_slot].file[0] == 0)
-      break;
-    backToFiles = true;
-    state = SELECT_FILE;
-    return HD_DONE;
+    // FILES is too full to find the folder itself, so it goes in the handoff.
+    if (image_dir((byte)bar_get(), ENTRY_DATA->path))
+      return HD_DONE;
+    break;
   case 'R':
   case 'r':
     selected_device_slot = (byte)bar_get();

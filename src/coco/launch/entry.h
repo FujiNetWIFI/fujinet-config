@@ -1,3 +1,5 @@
+#include "../../constants.h"
+
 /* Handoff between the apps; sits just above their --limit in the Makefile. */
 struct entry_data
 {
@@ -6,6 +8,7 @@ struct entry_data
   unsigned char host_slot;
   unsigned char device_slot;
   unsigned char joystick;    /* JoySide; survives entry_take(), cleared by cfgload */
+  char path[PATH_SIZE];      /* folder for FILES to open */
 };
 
 #define ENTRY_DATA ((struct entry_data *)0x7C00)
@@ -28,7 +31,6 @@ typedef enum
 #define ENTRY_INFO  1
 #define ENTRY_FILES 2
 #define ENTRY_HOSTS 3
-#define ENTRY_IMAGE_DIR 4 /* FILES in the folder of device_slot's image */
 
 /* An eject or mode change in slot 0 takes CONFIG's disk out of drive 0. Remounting loads the
    firmware's built-in CONFIG, so only do it after one of those. */

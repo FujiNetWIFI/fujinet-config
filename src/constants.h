@@ -63,6 +63,9 @@
 #define PRINTER 2
 #endif
 
+/* Size of the file browser's path, terminator included */
+#define PATH_SIZE 224
+
 #ifdef BUILD_ATARI
 #include "atari/atari_constants.h"
 #endif

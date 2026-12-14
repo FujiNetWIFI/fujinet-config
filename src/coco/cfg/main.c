@@ -32,8 +32,9 @@ int main(void)
       hosts_and_devices();
       break;
     case SELECT_FILE:
-      entry_set(backToFiles ? ENTRY_IMAGE_DIR : ENTRY_FILES, selected_host_slot,
-                selected_device_slot);
+      if (!backToFiles)
+        strcpy(ENTRY_DATA->path, "/");
+      entry_set(ENTRY_FILES, selected_host_slot, selected_device_slot);
       screen_loading("File Browser");
       screen_handoff();
       remount_config_disk();
