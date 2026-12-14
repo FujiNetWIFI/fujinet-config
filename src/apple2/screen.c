@@ -11,6 +11,7 @@
 #include "sp.h"
 #include "diskii.h"
 #include <string.h>
+#include <stddef.h>
 #ifdef __ORCAC__
 #include <coniogs.h>
 #include <apple2gs.h>
@@ -566,22 +567,33 @@ void screen_perform_copy(char *sh, char *p, char *dh, char *dp)
   gotoxy(0,10); cprintf("%-128s",dp);
 }
 
+// The info screen's labels and fields as tables: a loop is smaller than a call per line.
+static const char * const info_labels[] = {
+  "SSID: ", "Hostname: ", "IP: ", "Netmask: ", "DNS: ", "MAC: ", "BSSID: ", "FNVer: "
+};
+static const uint8_t info_fields[] = {
+  offsetof(AdapterConfigExtended, ssid),
+  offsetof(AdapterConfigExtended, hostname),
+  offsetof(AdapterConfigExtended, sLocalIP),
+  offsetof(AdapterConfigExtended, sNetmask),
+  offsetof(AdapterConfigExtended, sDnsIP),
+  offsetof(AdapterConfigExtended, sMacAddress),
+  offsetof(AdapterConfigExtended, sBssid),
+  offsetof(AdapterConfigExtended, fn_version)
+};
+
 void screen_show_info_extended(bool printerEnabled, AdapterConfigExtended* acx)
 {
+  uint8_t i;
+
   clrscr();
 
   revers(true);
   cputsxy(3,5," F U J I N E T      C O N F I G ");
   revers(false);
   gotoxy(0,8);
-  cprintf("%10s%s\r\n","SSID: ",acx->ssid);
-  cprintf("%10s%s\r\n","Hostname: ",acx->hostname);
-  cprintf("%10s%s\r\n","IP: ",acx->sLocalIP);
-  cprintf("%10s%s\r\n","Netmask: ",acx->sNetmask);
-  cprintf("%10s%s\r\n","DNS: ",acx->sDnsIP);
-  cprintf("%10s%s\r\n","MAC: ",acx->sMacAddress);
-  cprintf("%10s%s\r\n","BSSID: ",acx->sBssid);
-  cprintf("%10s%s\r\n","FNVer: ",acx->fn_version);
+  for (i = 0; i < sizeof(info_fields); i++)
+    cprintf("%10s%s\r\n", info_labels[i], (char *)acx + info_fields[i]);
   cprintf("%10s%s\r\n","CONFIG: ",GIT_VERSION);
 
   gotoxy(6,STATUS_BAR);

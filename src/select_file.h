@@ -18,5 +18,6 @@ void select_get_filename(uint8_t len);
 void select_file_set_source_filename(void);
 unsigned char select_file_is_folder(void);
 unsigned select_file_entry_type(void);
+bool select_file_image_dir(unsigned char ds);
 
 #endif /* SELECT_FILE */

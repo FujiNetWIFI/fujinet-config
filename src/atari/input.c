@@ -381,6 +381,18 @@ HDSubState input_hosts_and_devices_hosts(void)
   }
 }
 
+// Open the file browser in the folder the selected slot's image came from.
+static HDSubState input_devices_browse_image_dir(void)
+{
+  unsigned char ds = bar_get() - DEVICES_START_Y;
+  unsigned char hs = deviceSlots[ds].hostSlot;
+
+  // Don't go in a TNFS host if wifi is disabled.
+  if (!wifiEnabled && hs < FUJI_MAX_HOSTS && strcmp((char *) hostSlots[hs], "SD") != 0)
+    return HD_DEVICES;
+  return select_file_image_dir(ds) ? HD_DONE : HD_DEVICES;
+}
+
 HDSubState input_hosts_and_devices_devices(void)
 {
   // Down in the devices section.
@@ -461,6 +473,8 @@ HDSubState input_hosts_and_devices_devices(void)
   case 'C':
     state = SHOW_INFO;
     return HD_DONE;
+  case KCODE_RETURN:
+    return input_devices_browse_image_dir();
   case 'G':
     memset(temp, 0, sizeof(temp));
     screen_puts(0,24,"Boot BBS Y/N? ");

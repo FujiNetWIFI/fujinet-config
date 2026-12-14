@@ -264,7 +264,7 @@ DHSubState input_destination_host_slot_choose(void)
   case KEY_ENTER:
     selected_host_slot = (unsigned char)bar_get();
     copy_mode = true;
-    strcpy((char *)selected_host_name, (char *)hostSlots[selected_host_slot]);
+    strcpy((char *)selected_host_name, (char *)hostSlots[(byte)selected_host_slot]);
     return DH_DONE;
   case '1':
   case '2':

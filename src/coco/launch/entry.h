@@ -1,3 +1,5 @@
+#include "../../constants.h"
+
 /* Handoff between the apps; sits just above their --limit in the Makefile. */
 struct entry_data
 {
@@ -6,6 +8,7 @@ struct entry_data
   unsigned char host_slot;
   unsigned char device_slot;
   unsigned char joystick;    /* JoySide; survives entry_take(), cleared by cfgload */
+  char path[PATH_SIZE];      /* folder for FILES to open */
 };
 
 #define ENTRY_DATA ((struct entry_data *)0x7C00)

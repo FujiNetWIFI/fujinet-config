@@ -32,6 +32,8 @@ int main(void)
       hosts_and_devices();
       break;
     case SELECT_FILE:
+      if (!backToFiles)
+        strcpy(ENTRY_DATA->path, "/");
       entry_set(ENTRY_FILES, selected_host_slot, selected_device_slot);
       screen_loading("File Browser");
       screen_handoff();
