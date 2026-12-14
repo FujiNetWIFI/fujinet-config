@@ -381,6 +381,37 @@ HDSubState input_hosts_and_devices_hosts(void)
   }
 }
 
+// Open the file browser on the host and folder of the selected slot's image.
+static HDSubState input_devices_browse_image_dir(void)
+{
+  unsigned char hs;
+  char *p;
+
+  selected_device_slot = bar_get() - DEVICES_START_Y;
+  hs = deviceSlots[selected_device_slot].hostSlot;
+  if (deviceSlots[selected_device_slot].file[0] == 0 || hs >= FUJI_MAX_HOSTS
+      || hostSlots[hs][0] == 0)
+    return HD_DEVICES;
+  if (!wifiEnabled && strcmp((char *) hostSlots[hs], "SD") != 0)
+    return HD_DEVICES;
+
+  fuji_get_device_filename(selected_device_slot, response);
+  p = strrchr(response, '/');
+  if (response[0] != '/' || p == NULL || p - response >= 223)
+    p = response;
+  p[1] = 0;
+  response[0] = '/';
+
+  // select_file() opens source_path when backToFiles is set.
+  strcpy(source_path, response);
+  memset(filter, 0, 32);
+  backToFiles = true;
+  selected_host_slot = hs;
+  strcpy(selected_host_name, (char *) hostSlots[hs]);
+  state = SELECT_FILE;
+  return HD_DONE;
+}
+
 HDSubState input_hosts_and_devices_devices(void)
 {
   // Down in the devices section.
@@ -461,6 +492,8 @@ HDSubState input_hosts_and_devices_devices(void)
   case 'C':
     state = SHOW_INFO;
     return HD_DONE;
+  case KCODE_RETURN:
+    return input_devices_browse_image_dir();
   case 'G':
     memset(temp, 0, sizeof(temp));
     screen_puts(0,24,"Boot BBS Y/N? ");

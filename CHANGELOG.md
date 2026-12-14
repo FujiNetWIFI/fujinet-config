@@ -1,3 +1,7 @@
+## 2026-12-13
+
+* [Atari] - RETURN or the fire button on a filled drive slot opens the file browser on that image's host, in the folder it came from.
+
 ## 2026-12-12
 
 * [Atari 2600] - A KeyPortari keyboard adapter in its ASCII mode types straight into the SSID, password, host name and filter fields: ENTER accepts, ESC cancels, BACKSPACE deletes. The on-screen keyboard still works.
