@@ -56,11 +56,6 @@ unsigned long input_select_file_new_size(unsigned char t)
   return n;
 }
 
-unsigned long input_select_file_new_custom(void)
-{
-  return 0;
-}
-
 void input_select_file_new_name(char *c)
 {
   if (input_line_cancel(MENU_X, STATUS_Y, c, NEW_NAME_SIZE - 5, false))
@@ -71,15 +66,6 @@ void input_select_file_new_name(char *c)
 
   if (!strendswith(c, ".dsk") && !strendswith(c, ".DSK"))
     strcat(c, ".DSK");
-}
-
-bool input_select_slot_build_eos_directory(void)
-{
-  return false;
-}
-
-void input_select_slot_build_eos_directory_label(char *c)
-{
 }
 
 SFSubState input_select_file_choose(void)
@@ -238,11 +224,6 @@ SSSubState input_select_slot_choose(void)
   return SS_CHOOSE;
 }
 
-unsigned char input_select_slot_mode(char *mode)
-{
-  return 1;
-}
-
 DHSubState input_destination_host_slot_choose(void)
 {
   char k = waitkey_joystick();
@@ -279,10 +260,6 @@ DHSubState input_destination_host_slot_choose(void)
   default:
     return DH_CHOOSE;
   }
-}
-
-void set_device_slot_mode(unsigned char slot, unsigned char mode)
-{
 }
 
 #endif

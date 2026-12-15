@@ -273,9 +273,12 @@ void input_line(uint8_t x, uint8_t y, uint8_t unknown, char *c, uint8_t l, bool 
         k = KEY_ENTER;
       }
       break;
+    case KEY_CLEAR:
+      c = b;
+      *c = 0;
+      break;
     case KEY_RIGHT_ARROW:
     case KEY_ENTER:
-    case KEY_CLEAR:
       break;
     default:
       if (k < ' ' || k > '~')

@@ -1,3 +1,7 @@
+## 2026-12-15
+
+* [CoCo] - CLEAR empties the text field being edited; BREAK right after puts back the filter or host name that was there.
+
 ## 2026-12-13
 
 * [Atari] - RETURN or the fire button on a filled drive slot opens the file browser on that image's host, in the folder it came from.

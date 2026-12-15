@@ -125,10 +125,6 @@ void screen_select_slot(const char *e)
   bar_set(SLOT_Y, 1, FUJI_MAX_DISKS, 0);
 }
 
-void screen_select_slot_mode(void)
-{
-}
-
 void screen_select_slot_choose(void)
 {
 }
@@ -136,18 +132,6 @@ void screen_select_slot_choose(void)
 void screen_select_slot_eject(unsigned char ds)
 {
   screen_device_slot(SLOT_Y, ds);
-}
-
-void screen_select_slot_build_eos_directory(void)
-{
-}
-
-void screen_select_slot_build_eos_directory_label(void)
-{
-}
-
-void screen_select_slot_build_eos_directory_creating(void)
-{
 }
 
 /* Paging keeps the menu; a redrawn frame or a prompt left in the menu box clears this */
@@ -205,14 +189,6 @@ void screen_select_file_display(char *p, char *f)
     screen_put(x, FILES_BOX_Y, BOX_H);
     screen_put(x, FILES_BOX_Y + ENTRIES_PER_PAGE + 1, BOX_H);
   }
-}
-
-void screen_select_file_display_long_filename(const char *e)
-{
-}
-
-void screen_select_file_clear_long_filename(void)
-{
 }
 
 void screen_select_file_filter(void)
@@ -302,10 +278,6 @@ void screen_select_file_new_size(unsigned char k)
 {
   menu_drawn = false;
   screen_prompt("Number of drives to create:");
-}
-
-void screen_select_file_new_custom(void)
-{
 }
 
 void screen_select_file_new_name(void)
