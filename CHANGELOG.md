@@ -1,3 +1,7 @@
+## 2026-12-16
+
+* [ZX Spectrum] - CONFIG for the FujiNet ZX Spectrum card: browse hosts and mount slots, WiFi, the card's settings, and boot a cartridge from slot 1.
+
 ## 2026-12-15
 
 * [CoCo] - CLEAR empties the text field being edited; BREAK right after puts back the filter or host name that was there.
