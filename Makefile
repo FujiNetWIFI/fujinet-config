@@ -32,6 +32,10 @@ PLATFORMS += pmd85
 #   make FUJINET_LIB=<fujinet-lib checkout> trs80m1/r2r
 #PLATFORMS += trs80m1
 
+# Needs a fujinet-lib with the ZX Spectrum card, not in a release yet:
+#   make FUJINET_LIB=<fujinet-lib checkout> zxspectrum/r2r
+#PLATFORMS += zxspectrum
+
 # You can run 'make <platform>' to build for a specific platform,
 # or 'make <platform>/<target>' for a platform-specific target.
 # Example shortcuts:
@@ -256,6 +260,23 @@ LDFLAGS_EXTRA_TRS80M1 = -lndos -pragma-define:CRT_TRIM_BSS=1 -pragma-define:REGI
 # CRT_TRIM_BSS also writes BSS to a file of zeros nothing needs
 trs80m1/executable-post::
 	rm -f $(R2R_PD)/$(PRODUCT_BASE)_BSS.bin
+
+########################################
+# ZX Spectrum customization
+
+# config.fzcf is what the card keeps: its ROM copies it to 8000h and runs it, the card's
+# window in place of the Spectrum's ROM. No tape loader; the stack starts at FF58h, just under the top of RAM.
+LDFLAGS_EXTRA_ZXSPECTRUM = -pragma-define:CRT_DISABLELOADER=1 \
+  -pragma-define:REGISTER_SP=0xFF58 -pragma-define:CLIB_EXIT_STACK_SIZE=0
+
+# Its 16-byte header: "FZCF", then the load address, length and entry, little-endian;
+# padded to the card's 4K pages.
+zxspectrum/executable-post::
+	python3 -c 'import sys; raw = open(sys.argv[1], "rb").read(); \
+	  img = b"FZCF" + (0x8000).to_bytes(2, "little") + len(raw).to_bytes(2, "little") \
+	    + (0x8000).to_bytes(2, "little") + bytes(6) + raw; \
+	  open(sys.argv[2], "wb").write(img + b"\xff" * (-len(img) % 4096))' \
+	  $(EXECUTABLE:.tap=.bin) $(R2R_PD)/$(PRODUCT_BASE).fzcf
 
 ########################################
 # MSX customization
