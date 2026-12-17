@@ -1,5 +1,6 @@
 ## 2026-12-17
 
+* [ZX Spectrum] - L asks, then boots the game lobby from `apps.irata.online/zx-spectrum/lobby.rom` (`make LOBBY_HOST=<host> LOBBY_PATH=<path>` moves it).
 * [ZX Spectrum] - The Namco font with lower case; colors for the title and status bars, labels and values, folders and files, and the keys in the hints; long filenames scroll; L for the game lobby, which isn't there yet.
 
 ## 2026-12-16

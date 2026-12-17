@@ -22,6 +22,7 @@
 #include "layout.h"
 #include "ui.h"
 #include "scroll.h"
+#include "kbd.h"
 
 extern char source_filename[];
 
@@ -297,6 +298,17 @@ void screen_mount_and_boot_done(const char *why)
 {
   ui_error(why);
   ui_hints("Press any key to go back.", NULL, NULL);
+}
+
+/** L: Y boots the game lobby, any other key goes back */
+bool screen_mount_and_boot_lobby(void)
+{
+  static uint8_t key;
+
+  ui_message("Boot the game lobby?");
+  ui_hints("Y Yes  N No", NULL, NULL);
+  key = kbd_wait();
+  return key == 'y' || key == 'Y';
 }
 
 /*

@@ -9,6 +9,7 @@
  * Spectrum into it.
  */
 
+#include <string.h>
 #include "fujinet-fuji.h"
 #include "../mount_and_boot.h"
 #include "../globals.h"
@@ -18,6 +19,14 @@
 #include "zxspectrum.h"
 #include "kbd.h"
 #include "ui.h"
+
+/* The game lobby, on TNFS; make LOBBY_HOST=<host> LOBBY_PATH=<path> moves it */
+#ifndef LOBBY_HOST
+#define LOBBY_HOST "apps.irata.online"
+#endif
+#ifndef LOBBY_PATH
+#define LOBBY_PATH "/zx-spectrum/lobby.rom"
+#endif
 
 void mount_and_boot(void)
 {
@@ -51,10 +60,45 @@ void mount_and_boot(void)
   kbd_wait();
 }
 
-/** The game lobby: there is none for the Spectrum yet */
+/** The game lobby: LOBBY_HOST in the host slot that has it, else in the last
+    one (as the lobby does with a game's), and slot 1 at LOBBY_PATH; then
+    booted like slot 1 */
 void mount_and_boot_lobby(void)
 {
-  ui_error("The lobby is not ready yet.");
+  static uint8_t slot;
+  static char *host;
+
+  if (!screen_mount_and_boot_lobby())
+  {
+    screen_hosts_and_devices_again();
+    return;
+  }
+
+  /* A char pointer: sccz80 steps a HostSlot pointer by one byte, and reads
+     through it as if it held a pointer */
+  host = (char *)hostSlots[0];
+  for (slot = 0; slot < FUJI_MAX_HOSTS - 1; slot++)
+  {
+    if (strcmp(host, LOBBY_HOST) == 0)
+      break;
+    host += sizeof(HostSlot);
+  }
+  if (strcmp(host, LOBBY_HOST) != 0)
+  {
+    strcpy(host, LOBBY_HOST);
+    fuji_put_host_slots(&hostSlots[0], FUJI_MAX_HOSTS);
+  }
+
+  /* The FujiNet reads a whole MAX_FILENAME_LEN buffer, not just the string */
+  strcpy(response, LOBBY_PATH);
+  fuji_set_device_filename(FUJI_DISK_MODE_READ, slot, 0, response);
+  deviceSlots[0].hostSlot = slot;
+  deviceSlots[0].mode = FUJI_DISK_MODE_READ;
+  strcpy((char *)deviceSlots[0].file, LOBBY_PATH);
+  slots_dirty = true;
+
+  mount_and_boot();
+  screen_hosts_and_devices_again();
 }
 
 #endif /* BUILD_ZXSPECTRUM */
