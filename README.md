@@ -18,16 +18,17 @@ Each build leaves the program and its disk image in `r2r/<platform>/`. `FUJINET_
 
 A push to `main` opens or updates a fujinet-firmware PR with the new images:
 
-| Platform | Image | In fujinet-firmware `data/fs/` |
+| Platform | Image | In fujinet-firmware |
 |---|---|---|
-| Adam | `config.ddp` | `adam/autorun.ddp` |
-| Apple II | `config.po` | `apple/autorun.po` |
-| Atari | `config.atr` | `atari/autorun.atr` |
-| C64 | `config.prg` | `iec/config.prg` |
-| CoCo | `config.dsk` | `coco/autorun.dsk` |
-| Dragon | `config.vdk`, `AUTOLOAD.DWL`, `LOGO.DWL`, `STAGE2.DWL`, `CONFIG.DWL` | `dragon/autorund.vdk` and the `.DWL` files |
-| MS-DOS | `config.img` | `msdos/autorun.img` |
-| TRS-80 Model II | `config.imd` | `model2/autorun.imd` |
+| Adam | `config.ddp` | `data/fs/adam/autorun.ddp` |
+| Apple II | `config.po` | `data/fs/apple/autorun.po` |
+| Atari | `config.atr` | `data/fs/atari/autorun.atr` |
+| C64 | `config.prg` | `data/fs/iec/config.prg` |
+| CoCo | `config.dsk` | `data/fs/coco/autorun.dsk` |
+| Dragon | `config.vdk`, `AUTOLOAD.DWL`, `LOGO.DWL`, `STAGE2.DWL`, `CONFIG.DWL` | `data/fs/dragon/autorund.vdk` and the `.DWL` files |
+| MSX | `config.rom` | `pico/roms/config-msx.rom` |
+| MS-DOS | `config.img` | `data/fs/msdos/autorun.img` |
+| TRS-80 Model II | `config.imd` | `data/fs/model2/autorun.imd` |
 
 The Model II CONFIG runs under Pickles & Trout CP/M 2.2 and reaches the FujiNet over serial port
 A; mounted images appear as drives through the
