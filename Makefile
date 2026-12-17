@@ -269,6 +269,15 @@ trs80m1/executable-post::
 LDFLAGS_EXTRA_ZXSPECTRUM = -pragma-define:CRT_DISABLELOADER=1 \
   -pragma-define:REGISTER_SP=0xFF58 -pragma-define:CLIB_EXIT_STACK_SIZE=0
 
+# L boots the game lobby from TNFS host LOBBY_HOST, path LOBBY_PATH
+# (src/zxspectrum/mount_and_boot.c has the defaults)
+ifdef LOBBY_HOST
+CFLAGS_EXTRA_ZXSPECTRUM += -DLOBBY_HOST=$(DSTRING_OPEN)$(LOBBY_HOST)$(DSTRING_CLOSE)
+endif
+ifdef LOBBY_PATH
+CFLAGS_EXTRA_ZXSPECTRUM += -DLOBBY_PATH=$(DSTRING_OPEN)$(LOBBY_PATH)$(DSTRING_CLOSE)
+endif
+
 # Its 16-byte header: "FZCF", then the load address, length and entry, little-endian;
 # padded to the card's 4K pages.
 zxspectrum/executable-post::
