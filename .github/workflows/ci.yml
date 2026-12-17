@@ -17,19 +17,36 @@ jobs:
           # Keep in alphabetical order.
           - adam
           - apple2
+          - arcadia
           - atari
+          - atari-2600
           - c64
+          - channelf
           - coco
+          - coleco
           - dragon
           - h89-cpm
           - h89-hdos
+          - intv
           - model2
           - msdos
           - msxrom
+          - o2
           - pmd85
+          - studio2
+        # The consoles' standalone CONFIGs that need no fujinet-lib. Astrocade is left out: the
+        # firmware's ROM is newer than main's.
+        include:
+          - { platform: arcadia, rom: arcadia/build/config.bin }
+          - { platform: atari-2600, rom: atari-2600/build/config.bin }
+          - { platform: channelf, rom: channelf/build/config.bin }
+          - { platform: coleco, rom: coleco/build/config.bin }
+          - { platform: intv, rom: intv/config.bin }
+          - { platform: o2, rom: o2/build/config.bin }
+          - { platform: studio2, rom: studio2/build/config.st2 }
 
     container:
-      image: fozztexx/defoogi:1.4.8
+      image: fozztexx/defoogi:1.4.9
 
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +55,12 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Build
+        if: ${{ !matrix.rom }}
         run: make ${{ matrix.platform }}/r2r
+
+      - name: Build the console CONFIG
+        if: ${{ matrix.rom }}
+        run: make -C ${{ matrix.platform }} ASL=/usr/local/bin/asl P2BIN=/usr/local/bin/p2bin
 
       - name: Test the Adam EOS directory
         if: matrix.platform == 'adam'
@@ -48,7 +70,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.platform }}
-          path: r2r/${{ matrix.platform }}/**
+          path: ${{ matrix.rom || format('r2r/{0}/**', matrix.platform) }}
 
   # Runs can finish out of order; only the one for main's newest commit updates the firmware PR.
   newest:
@@ -118,6 +140,13 @@ jobs:
           msdos/config.img     data/fs/msdos/autorun.img
           model2/config.imd    data/fs/model2/autorun.imd
           msxrom/config.rom    pico/roms/config-msx.rom
+          arcadia/config.bin   pico/roms/config-arcadia.bin
+          atari-2600/config.bin pico/roms/config-atari-2600.bin
+          channelf/config.bin  pico/roms/config-channelf.bin
+          coleco/config.bin    pico/roms/config-coleco.bin
+          intv/config.bin      pico/roms/config-intellivision.bin
+          o2/config.bin        pico/roms/config-o2.bin
+          studio2/config.st2   pico/roms/config-studio2.st2
           EOF
 
       - name: Open or update the firmware PR

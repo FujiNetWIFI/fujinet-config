@@ -22,12 +22,19 @@ A push to `main` opens or updates a fujinet-firmware PR with the new images:
 |---|---|---|
 | Adam | `config.ddp` | `data/fs/adam/autorun.ddp` |
 | Apple II | `config.po` | `data/fs/apple/autorun.po` |
+| Arcadia 2001 | `config.bin` | `pico/roms/config-arcadia.bin` |
 | Atari | `config.atr` | `data/fs/atari/autorun.atr` |
+| Atari 2600 | `config.bin` | `pico/roms/config-atari-2600.bin` |
 | C64 | `config.prg` | `data/fs/iec/config.prg` |
+| Channel F | `config.bin` | `pico/roms/config-channelf.bin` |
 | CoCo | `config.dsk` | `data/fs/coco/autorun.dsk` |
+| ColecoVision | `config.bin` | `pico/roms/config-coleco.bin` |
 | Dragon | `config.vdk`, `AUTOLOAD.DWL`, `LOGO.DWL`, `STAGE2.DWL`, `CONFIG.DWL` | `data/fs/dragon/autorund.vdk` and the `.DWL` files |
+| Intellivision | `config.bin` | `pico/roms/config-intellivision.bin` |
 | MSX | `config.rom` | `pico/roms/config-msx.rom` |
 | MS-DOS | `config.img` | `data/fs/msdos/autorun.img` |
+| Odyssey 2 | `config.bin` | `pico/roms/config-o2.bin` |
+| Studio II | `config.st2` | `pico/roms/config-studio2.st2` |
 | TRS-80 Model II | `config.imd` | `data/fs/model2/autorun.imd` |
 
 The Model II CONFIG runs under Pickles & Trout CP/M 2.2 and reaches the FujiNet over serial port
