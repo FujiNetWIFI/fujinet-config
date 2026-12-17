@@ -1,3 +1,7 @@
+## 2026-12-17
+
+* [ZX Spectrum] - The Namco font with lower case; colors for the title and status bars, labels and values, folders and files, and the keys in the hints; long filenames scroll; L for the game lobby, which isn't there yet.
+
 ## 2026-12-16
 
 * [ZX Spectrum] - CONFIG for the FujiNet ZX Spectrum card: browse hosts and mount slots, WiFi, the card's settings, and boot a cartridge from slot 1.

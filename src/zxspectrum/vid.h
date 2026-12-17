@@ -4,9 +4,10 @@
  *
  * A cell is an ASCII character from CONFIG's own font (the Spectrum's ROM is
  * hidden behind the card while CONFIG runs) or one of the graphics below.
- * Screens draw into a buffer (vid_put and friends); vid_flush() draws the
- * cells that differ from what the screen shows. The selection bar is a line
- * in inverse colors, the cursor an inverse cell.
+ * Screens draw into a buffer (vid_put and friends), each cell in the colors
+ * of vid_pen; vid_flush() draws the cells that differ from what the screen
+ * shows. The selection bar is a line in the bar's colors, the cursor an
+ * inverse cell.
  */
 
 #ifndef ZXSPECTRUM_VID_H
@@ -22,6 +23,34 @@
 
 #define G_RULE   0x80 /* a thin line across the cell's middle */
 #define G_BLOCK  0x81
+
+/* Colors: a cell's attribute, BRIGHT 40h + paper * 8 + ink. Paper is black
+   but for the title and status bars and the field being edited. */
+enum {
+  PEN_TEXT = 0x47,      /* bright white: names, values, messages */
+  PEN_HINT = 0x07,      /* white: what a key does */
+  PEN_LABEL = 0x05,     /* cyan: labels, slot numbers, prompts */
+  PEN_KEY = 0x46,       /* bright yellow: a key's name */
+  PEN_RULE = 0x41,      /* bright blue: dividers */
+  PEN_EMPTY = 0x41,     /* bright blue: nothing there */
+  PEN_PANE = 0x44,      /* bright green: a pane's title */
+  PEN_MORE = 0x45,      /* bright cyan: more of the list */
+  PEN_FOLDER = 0x45,    /* bright cyan */
+  PEN_LINK = 0x43,      /* bright magenta, and the filter */
+  PEN_GOOD = 0x44,      /* bright green: read only, on, OK */
+  PEN_BUSY = 0x46,      /* bright yellow */
+  PEN_BAD = 0x42,       /* bright red: read/write, FAIL, errors */
+  PEN_OFF = 0x02,       /* red */
+  PEN_FORCED = 0x03,    /* magenta */
+  PEN_BAR = 0x4F,       /* bright white on blue: the title and status bars */
+  PEN_BAR_NAME = 0x4E,  /* bright yellow on blue */
+  PEN_ALARM = 0x57,     /* bright white on red: the status bar with no WiFi */
+  PEN_FIELD = 0x4F,     /* bright white on blue: the field being edited */
+};
+
+/** The colors vid_put, vid_fill and vid_text give the cells they set;
+    vid_begin() makes it PEN_TEXT */
+extern uint8_t vid_pen;
 
 /** Clear the screen and start drawing */
 void vid_init(void);

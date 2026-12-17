@@ -45,9 +45,15 @@ static void draw(uint8_t settings, uint8_t forced)
     row = LIST_Y + idx;
     ui_line(TEXT_X, row, names[idx]);
     if (forced & bits[idx])
+    {
+      vid_pen = PEN_FORCED;
       vid_text(STATE_COL, row, "Forced off", 10, false);
+    }
     else
+    {
+      vid_pen = (settings & bits[idx]) ? PEN_GOOD : PEN_OFF;
       vid_text(STATE_COL, row, (settings & bits[idx]) ? "On" : "Off", 3, false);
+    }
   }
   ui_info("SpectraNet starts at power on.");
   ui_hints("ENTER Turn on or off", "UP DOWN Choose", "BREAK Back");
@@ -79,7 +85,7 @@ void card_settings(void)
     case KEY_RETURN:
     case KEY_SPACE:
       if (forced & bits[idx])
-        ui_message("A DIP switch holds it off.");
+        ui_error("A DIP switch holds it off.");
       else if (settings & bits[idx])
         card_command(CARD_SETTINGS, 0, bits[idx]);
       else

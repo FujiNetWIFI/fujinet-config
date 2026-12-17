@@ -4,34 +4,39 @@
  * @file vid.c
  * @brief The Spectrum's screen as 32x24 cells, drawn by cells and sent by difference.
  *
- * Two copies of the screen: want, which the screens draw into, and have,
- * what the bitmap shows, with the cell drawn inverted at inverse_x, _y.
- * A character's eight rows are 256 bytes apart in the
- * bitmap; the screen's thirds put the line's top bits above the row bits.
- * The cursor is drawn inverted; the bar is the attributes of its line.
+ * Two copies of the screen's characters: WANT, which the screens draw into,
+ * and HAVE, what the bitmap shows, with the cell drawn inverted at
+ * inverse_x, _y. TINTS holds each wanted cell's colors; the attributes
+ * themselves are the shown copy. A character's eight rows are 256 bytes
+ * apart in the bitmap; the screen's thirds put the line's top bits above the
+ * row bits. The cursor is drawn inverted; the bar is its line's attributes.
  */
 
 #include <string.h>
 #include "vid.h"
+#include "zxspectrum.h"
 
 #define BITMAP ((uint8_t *)0x4000)
 #define ATTRS  ((uint8_t *)0x5800)
+#define WANT   RAM_WANT
+#define TINTS  RAM_TINTS
+#define HAVE   RAM_HAVE
 
-#define ATTR_TEXT 0x07  /* white ink on black paper, as CONFIG is on every machine */
-#define ATTR_BAR  0x30  /* black ink on yellow paper */
+#define ATTR_BAR 0x30  /* black ink on yellow paper */
+#define CELLS (VID_COLS * VID_ROWS)
 
 extern const uint8_t font[96 * 8];
 
 static const uint8_t glyph_rule[8] = {0, 0, 0, 0xFF, 0, 0, 0, 0};
 static const uint8_t glyph_block[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
-static uint8_t want[VID_COLS * VID_ROWS];
-static uint8_t have[VID_COLS * VID_ROWS];
 static uint8_t dirty[VID_ROWS];
 
-static uint8_t bar_row = VID_NONE, bar_x0, bar_drawn = VID_NONE, bar_x0_drawn;
+static uint8_t bar_row = VID_NONE, bar_x0;
 static uint8_t cursor_x = VID_NONE, cursor_y;
 static uint8_t inverse_x = VID_NONE, inverse_y;
+
+uint8_t vid_pen = PEN_TEXT;
 
 static void draw_cell(uint8_t col, uint8_t row, uint8_t code, bool inverse)
 {
@@ -58,25 +63,24 @@ static void draw_cell(uint8_t col, uint8_t row, uint8_t code, bool inverse)
   }
 }
 
-static void attr_line(uint8_t row, uint8_t col_first, uint8_t attr)
-{
-  memset(ATTRS + (uint16_t)row * VID_COLS + col_first, attr, VID_COLS - col_first);
-}
-
 void vid_init(void)
 {
   memset(BITMAP, 0, 0x1800);
-  memset(ATTRS, ATTR_TEXT, 0x300);
-  memset(want, ' ', sizeof(want));
-  memset(have, ' ', sizeof(have));
+  memset(ATTRS, PEN_TEXT, CELLS);
+  memset(WANT, ' ', CELLS);
+  memset(TINTS, PEN_TEXT, CELLS);
+  memset(HAVE, ' ', CELLS);
   memset(dirty, 0, sizeof(dirty));
-  bar_row = bar_drawn = cursor_x = inverse_x = VID_NONE;
+  bar_row = cursor_x = inverse_x = VID_NONE;
+  vid_pen = PEN_TEXT;
 }
 
 void vid_begin(void)
 {
-  memset(want, ' ', sizeof(want));
+  memset(WANT, ' ', CELLS);
+  memset(TINTS, PEN_TEXT, CELLS);
   memset(dirty, 1, sizeof(dirty));
+  vid_pen = PEN_TEXT;
   vid_bar(VID_NONE, 0);
   vid_cursor(VID_NONE, 0);
 }
@@ -85,7 +89,8 @@ void vid_put(uint8_t col, uint8_t row, uint8_t code)
 {
   if (col >= VID_COLS || row >= VID_ROWS)
     return;
-  want[(uint16_t)row * VID_COLS + col] = code;
+  WANT[(uint16_t)row * VID_COLS + col] = code;
+  TINTS[(uint16_t)row * VID_COLS + col] = vid_pen;
   dirty[row] = 1;
 }
 
@@ -95,25 +100,28 @@ void vid_fill(uint8_t col, uint8_t row, uint8_t width, uint8_t code)
     return;
   if (width > VID_COLS - col)
     width = VID_COLS - col;
-  memset(&want[(uint16_t)row * VID_COLS + col], code, width);
+  memset(&WANT[(uint16_t)row * VID_COLS + col], code, width);
+  memset(&TINTS[(uint16_t)row * VID_COLS + col], vid_pen, width);
   dirty[row] = 1;
 }
 
 uint8_t vid_text(uint8_t col, uint8_t row, const char *text, uint8_t width, bool pad)
 {
-  static uint8_t *dest;
+  static uint8_t *dest, *tint;
 
   if (row >= VID_ROWS || col >= VID_COLS)
     return col;
   if (width > VID_COLS - col)
     width = VID_COLS - col;
 
-  dest = &want[(uint16_t)row * VID_COLS + col];
+  dest = &WANT[(uint16_t)row * VID_COLS + col];
+  tint = &TINTS[(uint16_t)row * VID_COLS + col];
   dirty[row] = 1;
 
   while (width && *text)
   {
     *dest++ = (uint8_t)*text++;
+    *tint++ = vid_pen;
     col++;
     width--;
   }
@@ -122,6 +130,7 @@ uint8_t vid_text(uint8_t col, uint8_t row, const char *text, uint8_t width, bool
     while (width--)
     {
       *dest++ = ' ';
+      *tint++ = vid_pen;
       col++;
     }
 
@@ -130,8 +139,12 @@ uint8_t vid_text(uint8_t col, uint8_t row, const char *text, uint8_t width, bool
 
 void vid_bar(uint8_t row, uint8_t col_first)
 {
+  if (bar_row < VID_ROWS)
+    dirty[bar_row] = 1;
   bar_row = row;
   bar_x0 = col_first;
+  if (bar_row < VID_ROWS)
+    dirty[bar_row] = 1;
 }
 
 void vid_cursor(uint8_t col, uint8_t row)
@@ -146,7 +159,7 @@ void vid_cursor(uint8_t col, uint8_t row)
 
 void vid_flush_rows(uint8_t row_first, uint8_t row_last)
 {
-  static uint8_t row, col, code;
+  static uint8_t row, col, code, attr;
   static uint16_t idx;
   static bool cursor, was_inverse;
 
@@ -158,14 +171,17 @@ void vid_flush_rows(uint8_t row_first, uint8_t row_last)
     idx = (uint16_t)row * VID_COLS;
     for (col = 0; col < VID_COLS; col++, idx++)
     {
-      code = want[idx];
+      attr = row == bar_row && col >= bar_x0 ? ATTR_BAR : TINTS[idx];
+      if (ATTRS[idx] != attr)
+        ATTRS[idx] = attr;
+      code = WANT[idx];
       cursor = row == cursor_y && col == cursor_x;
       was_inverse = row == inverse_y && col == inverse_x;
-      if (have[idx] == code && cursor == was_inverse)
+      if (HAVE[idx] == code && cursor == was_inverse)
         continue;
       if (cursor && inverse_x != VID_NONE && !was_inverse)  /* one inverted cell at a time */
-        draw_cell(inverse_x, inverse_y, have[(uint16_t)inverse_y * VID_COLS + inverse_x], false);
-      have[idx] = code;
+        draw_cell(inverse_x, inverse_y, HAVE[(uint16_t)inverse_y * VID_COLS + inverse_x], false);
+      HAVE[idx] = code;
       draw_cell(col, row, code, cursor);
       if (cursor)
       {
@@ -175,16 +191,6 @@ void vid_flush_rows(uint8_t row_first, uint8_t row_last)
       else if (was_inverse)
         inverse_x = VID_NONE;
     }
-  }
-
-  if (bar_drawn != bar_row || bar_x0_drawn != bar_x0)
-  {
-    if (bar_drawn < VID_ROWS)
-      attr_line(bar_drawn, 0, ATTR_TEXT);
-    if (bar_row < VID_ROWS)
-      attr_line(bar_row, bar_x0, ATTR_BAR);
-    bar_drawn = bar_row;
-    bar_x0_drawn = bar_x0;
   }
 }
 

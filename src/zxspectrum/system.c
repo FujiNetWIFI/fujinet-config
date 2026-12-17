@@ -19,7 +19,7 @@ void system_boot(void)
 {
   ui_message("Booting...");
   fuji_enable_user_rom();
-  ui_message("The card could not boot it.");
+  ui_error("The card could not boot it.");
 }
 
 /** No blank image to make: the card boots cartridges, which nothing writes */

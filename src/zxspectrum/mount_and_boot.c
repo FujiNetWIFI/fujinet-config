@@ -17,6 +17,7 @@
 #include "../system.h"
 #include "zxspectrum.h"
 #include "kbd.h"
+#include "ui.h"
 
 void mount_and_boot(void)
 {
@@ -48,6 +49,12 @@ void mount_and_boot(void)
   screen_mount_and_boot_slot(0, MOUNT_FAIL);
   screen_mount_and_boot_done(why);
   kbd_wait();
+}
+
+/** The game lobby: there is none for the Spectrum yet */
+void mount_and_boot_lobby(void)
+{
+  ui_error("The lobby is not ready yet.");
 }
 
 #endif /* BUILD_ZXSPECTRUM */
