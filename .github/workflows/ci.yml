@@ -75,7 +75,7 @@ jobs:
     env:
       REPO: FujiNetWIFI/fujinet-firmware
       BRANCH: config-autorun
-      DEST: data/webui/device_specific
+      DEST: data/fs
 
     steps:
       - uses: actions/checkout@v4
@@ -105,18 +105,18 @@ jobs:
           while read -r src dst; do
             cp "r2r/$src" "fw/$DEST/$dst"
           done <<'EOF'
-          adam/config.ddp      BUILD_ADAM/autorun.ddp
-          apple2/config.po     BUILD_APPLE/autorun.po
-          atari/config.atr     BUILD_ATARI/autorun.atr
-          c64/config.prg       BUILD_IEC/config.prg
-          coco/config.dsk      BUILD_COCO/autorun.dsk
-          dragon/config.vdk    BUILD_COCO/autorund.vdk
-          dragon/AUTOLOAD.DWL  BUILD_COCO/AUTOLOAD.DWL
-          dragon/LOGO.DWL      BUILD_COCO/LOGO.DWL
-          dragon/STAGE2.DWL    BUILD_COCO/STAGE2.DWL
-          dragon/CONFIG.DWL    BUILD_COCO/CONFIG.DWL
-          msdos/config.img     BUILD_RS232/autorun.img
-          model2/config.imd    BUILD_RS232/autorun.imd
+          adam/config.ddp      adam/autorun.ddp
+          apple2/config.po     apple/autorun.po
+          atari/config.atr     atari/autorun.atr
+          c64/config.prg       iec/config.prg
+          coco/config.dsk      coco/autorun.dsk
+          dragon/config.vdk    dragon/autorund.vdk
+          dragon/AUTOLOAD.DWL  dragon/AUTOLOAD.DWL
+          dragon/LOGO.DWL      dragon/LOGO.DWL
+          dragon/STAGE2.DWL    dragon/STAGE2.DWL
+          dragon/CONFIG.DWL    dragon/CONFIG.DWL
+          msdos/config.img     msdos/autorun.img
+          model2/config.imd    model2/autorun.imd
           EOF
 
       - name: Open or update the firmware PR
