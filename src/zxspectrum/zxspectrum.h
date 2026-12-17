@@ -10,6 +10,18 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+/* Buffers in the RAM under CONFIG, kept out of its BSS so the stack has room. Nothing
+   else uses 7300h-7FFFh while CONFIG runs: the card holds a stopped program's 4000h-FFFFh. */
+#define RAM_TEXT   ((char *)0x7300)    /* screen.c's text */
+#define RAM_TEXT_SIZE 300
+#define RAM_SAVED  ((uint8_t *)0x7480) /* 64 bytes: the cells a scrolling name covers */
+#define RAM_EDIT   ((char *)0x7500)    /* the text input_line() was given */
+#define RAM_EDIT_SIZE 256
+#define RAM_SCROLL ((char *)0x7600)    /* 256 bytes: the text scroll.c shows */
+#define RAM_WANT   ((uint8_t *)0x7700) /* 768 bytes each: vid.c's cells */
+#define RAM_TINTS  ((uint8_t *)0x7A00)
+#define RAM_HAVE   ((uint8_t *)0x7D00)
+
 /* The card's mailbox as it shows at 2000h (the firmware's
    pico/zxspectrum/firmware/include/fuji_mailbox.h): its settings */
 enum {

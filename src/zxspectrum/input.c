@@ -5,7 +5,8 @@
  * @brief Keyboard input and the screens' key handling - ZX Spectrum.
  *
  * input() sends the screen only when no key is waiting, so keys typed (or
- * held) faster than the screen can redraw skip the screens in between.
+ * held) faster than the screen can redraw skip the screens in between; while
+ * no key is down, a long name scrolls.
  */
 
 #include <stdlib.h>
@@ -26,8 +27,10 @@
 #include "layout.h"
 #include "ui.h"
 #include "con.h"
+#include "scroll.h"
 
 extern unsigned char copy_host_slot;
+extern unsigned short entry_timer;
 
 bool mounting = false;
 static bool line_cancelled;
@@ -42,6 +45,8 @@ uint8_t input(void)
     vid_flush();
     key = kbd_get();
   }
+  if (!key)
+    scroll_tick();
   return key;
 }
 
@@ -75,7 +80,6 @@ static void leave(void)
  */
 void input_line(uint8_t col, uint8_t row, uint8_t offset, char *text, uint8_t size, bool password)
 {
-  static char orig[256];
   static uint8_t len, width, key, idx, shown, from;
   static bool done;
 
@@ -84,8 +88,8 @@ void input_line(uint8_t col, uint8_t row, uint8_t offset, char *text, uint8_t si
   if (!size)
     return;
 
-  strncpy(orig, text, sizeof(orig) - 1);
-  orig[sizeof(orig) - 1] = 0;
+  strncpy(RAM_EDIT, text, RAM_EDIT_SIZE - 1);
+  RAM_EDIT[RAM_EDIT_SIZE - 1] = 0;
   text[size - 1] = 0;
   len = (uint8_t)strlen(text);
 
@@ -101,6 +105,7 @@ void input_line(uint8_t col, uint8_t row, uint8_t offset, char *text, uint8_t si
     /* Show the end of the text when it is longer than the field */
     from = len >= width ? len - width + 1 : 0;
     shown = len - from;
+    vid_pen = PEN_FIELD;
     vid_fill(col, row, width, ' ');
     for (idx = 0; idx < shown; idx++)
       vid_text(col + idx, row, password ? "*" : &text[from + idx], 1, false);
@@ -113,7 +118,7 @@ void input_line(uint8_t col, uint8_t row, uint8_t offset, char *text, uint8_t si
       done = true;
       break;
     case KEY_ESCAPE:
-      strncpy(text, orig, size - 1);
+      strncpy(text, RAM_EDIT, size - 1);
       text[size - 1] = 0;
       len = (uint8_t)strlen(text);
       line_cancelled = true;
@@ -134,6 +139,7 @@ void input_line(uint8_t col, uint8_t row, uint8_t offset, char *text, uint8_t si
   }
 
   /* Leave the text behind, without the cursor */
+  vid_pen = PEN_TEXT;
   vid_fill(col, row, width, ' ');
   for (idx = 0; idx < len && idx < width; idx++)
     vid_text(col + idx, row, password ? "*" : &text[idx], 1, false);
@@ -207,6 +213,10 @@ HDSubState input_hosts_and_devices_hosts(void)
   case 'K':
     card_settings();
     screen_hosts_and_devices_again();
+    return HD_HOSTS;
+  case 'l':
+  case 'L':
+    mount_and_boot_lobby();
     return HD_HOSTS;
   case 'b':
   case 'B':
@@ -303,6 +313,10 @@ HDSubState input_hosts_and_devices_devices(void)
     card_settings();
     screen_hosts_and_devices_again();
     return HD_DEVICES;
+  case 'l':
+  case 'L':
+    mount_and_boot_lobby();
+    return HD_DEVICES;
   case 'b':
   case 'B':
     boot();
@@ -335,6 +349,11 @@ SFSubState input_select_file_choose(void)
   static unsigned entry_type;
 
   key = input();
+  /* A long name scrolls once the bar has rested on it a while */
+  if (key)
+    entry_timer = ENTRY_TIMER_DUR;
+  else if (entry_timer)
+    entry_timer--;
   switch (key)
   {
   case KEY_UP_ARROW:
@@ -387,7 +406,7 @@ SFSubState input_select_file_choose(void)
     if (select_file_entry_type() != ENTRY_TYPE_FILE)
     {
       pos -= bar_get();
-      ui_message("Only a file can be copied.");
+      ui_error("Only a file can be copied.");
       return SF_CHOOSE;
     }
     select_file_set_source_filename();
@@ -514,7 +533,7 @@ DHSubState input_destination_host_slot_choose(void)
     selected_host_slot = bar_get();
     if (hostSlots[selected_host_slot][0] == 0)
     {
-      ui_message("That host slot is empty.");
+      ui_error("That host slot is empty.");
       return DH_CHOOSE;
     }
     strncpy(selected_host_name, (const char *)hostSlots[selected_host_slot], 31);

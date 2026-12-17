@@ -15,11 +15,13 @@
 #include "../globals.h"
 #include "../constants.h"
 #include "../hosts_and_devices.h"
+#include "../select_file.h"
 #include "vid.h"
 #include "zxspectrum.h"
 #include "con.h"
 #include "layout.h"
 #include "ui.h"
+#include "scroll.h"
 
 extern char source_filename[];
 
@@ -28,13 +30,13 @@ char _visibleEntries;
 static bool status_stale = true;
 static bool drives_shown;
 static bool more_above, more_below;
-static char buf[300];
+#define BUF RAM_TEXT
 
 static const char hints_hosts1[] = "ENTER Browse  E Edit  1-8 Slot";
 static const char hints_hosts2[] = "RIGHT Slots  C Info  K Card";
-static const char hints_hosts3[] = "BREAK Boot slot 1";
-static const char hints_hosts3_back[] = "B Boot slot 1  BREAK Back";
-static const char hints_drives1[] = "E Eject  X Eject all";
+static const char hints_hosts3[] = "BREAK Boot slot 1  L Lobby";
+static const char hints_hosts3_back[] = "B Boot  BREAK Back  L Lobby";
+static const char hints_drives1[] = "E Eject  X Eject all  L Lobby";
 static const char hints_drives2[] = "R Read only  W Read/write";
 static const char hints_drives3[] = "LEFT Hosts  C Info  BREAK Boot";
 static const char hints_drives3_back[] = "LEFT Hosts  B Boot  BREAK Back";
@@ -52,16 +54,16 @@ static const char *host_path(const char *host, const char *name, uint8_t width)
 {
   static uint16_t len;
 
-  strcpy(buf, host);
-  strcat(buf, ":");
-  strncat(buf, name, sizeof(buf) - strlen(buf) - 1);
-  len = strlen(buf);
+  strcpy(BUF, host);
+  strcat(BUF, ":");
+  strncat(BUF, name, RAM_TEXT_SIZE - strlen(BUF) - 1);
+  len = strlen(BUF);
   if (len <= width)
-    return buf;
-  buf[len - width] = '.';
-  buf[len - width + 1] = '.';
-  buf[len - width + 2] = '.';
-  return &buf[len - width];
+    return BUF;
+  BUF[len - width] = '.';
+  BUF[len - width + 1] = '.';
+  BUF[len - width + 2] = '.';
+  return &BUF[len - width];
 }
 
 void screen_init(void)
@@ -71,6 +73,7 @@ void screen_init(void)
 
   ui_frame();
   ui_pane(PANE_Y, "FujiNet");
+  vid_pen = PEN_TEXT;
   ui_center(10, "Contacting FujiNet...");
   vid_flush();
 }
@@ -81,7 +84,15 @@ void screen_end(void)
 
 void screen_error(const char *message)
 {
-  ui_message(message);
+  ui_error(message);
+}
+
+/** Line row cleared but for the number of slot, 1-8 */
+static void slot_number(uint8_t row, uint8_t slot)
+{
+  ui_line(SLOT_X, row, NULL);
+  vid_pen = PEN_LABEL;
+  vid_put(SLOT_X, row, '1' + slot);
 }
 
 /*
@@ -93,24 +104,28 @@ static void host_row(uint8_t slot)
   static uint8_t row;
 
   row = HOSTS_Y + slot;
-  ui_line(SLOT_X, row, NULL);
-  vid_put(SLOT_X, row, '1' + slot);
+  slot_number(row, slot);
+  vid_pen = hostSlots[slot][0] ? PEN_TEXT : PEN_EMPTY;
   vid_text(NAME_X, row, hostSlots[slot][0] ? (const char *)hostSlots[slot] : "Empty", VID_COLS - NAME_X, false);
 }
 
 void screen_drive_row(uint8_t row, uint8_t drive)
 {
   static DeviceSlot *dev;
+  static bool writable;
 
   dev = &deviceSlots[drive];
-  ui_line(SLOT_X, row, NULL);
-  vid_put(SLOT_X, row, '1' + drive);
+  slot_number(row, drive);
   if (dev->hostSlot >= FUJI_MAX_HOSTS || !dev->file[0])
   {
+    vid_pen = PEN_EMPTY;
     vid_text(MODE_X, row, "Empty", 5, false);
     return;
   }
-  vid_text(MODE_X, row, (dev->mode & (FUJI_DISK_MODE_READ | FUJI_DISK_MODE_WRITE)) == FUJI_DISK_MODE_WRITE ? "R/W" : "R/O", 3, false);
+  writable = (dev->mode & (FUJI_DISK_MODE_READ | FUJI_DISK_MODE_WRITE)) == FUJI_DISK_MODE_WRITE;
+  vid_pen = writable ? PEN_BAD : PEN_GOOD;
+  vid_text(MODE_X, row, writable ? "R/W" : "R/O", 3, false);
+  vid_pen = PEN_TEXT;
   vid_text(FILE_X, row, (const char *)dev->file, FILE_W, false);
 }
 
@@ -183,8 +198,7 @@ void screen_hosts_and_devices_again(void)
 
 void screen_hosts_and_devices_clear_host_slot(uint_fast8_t slot)
 {
-  ui_line(SLOT_X, HOSTS_Y + slot, NULL);
-  vid_put(SLOT_X, HOSTS_Y + slot, '1' + slot);
+  slot_number(HOSTS_Y + slot, slot);
 }
 
 void screen_edit_hints(void)
@@ -220,7 +234,8 @@ void screen_hosts_and_devices_long_filename(const char *name)
     ui_info(NULL);
     return;
   }
-  ui_info(host_path((const char *)hostSlots[dev->hostSlot], name, TEXT_W));
+  ui_info(NULL);
+  scroll_start(TEXT_X, INFO_Y, TEXT_W, host_path((const char *)hostSlots[dev->hostSlot], name, 255), PEN_TEXT);
 }
 
 void screen_drive_path(void)
@@ -261,17 +276,27 @@ void screen_mount_and_boot_slot(uint8_t drive, uint8_t state)
   row = DRIVES_Y + drive;
   vid_fill(STATE_X - 1, row, VID_COLS - STATE_X + 1, ' ');
   if (state == MOUNT_BUSY)
+  {
+    vid_pen = PEN_BUSY;
     vid_text(STATE_X, row, "...", 3, false);
+  }
   else if (state == MOUNT_OK)
+  {
+    vid_pen = PEN_GOOD;
     vid_text(STATE_X, row, "OK", 2, false);
+  }
   else
+  {
+    vid_pen = PEN_BAD;
     vid_text(STATE_X, row, "FAIL", 4, false);
+  }
   vid_flush_rows(row, row);
 }
 
 void screen_mount_and_boot_done(const char *why)
 {
-  ui_hints(why, "Press any key to go back.", NULL);
+  ui_error(why);
+  ui_hints("Press any key to go back.", NULL, NULL);
 }
 
 /*
@@ -295,9 +320,10 @@ void screen_select_file_display(char *dir, char *filter_text)
   ui_pane(PANE_Y, host_path(selected_host_name, dir, (filter_text && filter_text[0]) ? 14 : 26));
   if (filter_text && filter_text[0])
   {
-    strcpy(buf, "F:");
-    strncat(buf, filter_text, 10);
-    ui_title_right(PANE_Y, buf);
+    strcpy(BUF, "F:");
+    strncat(BUF, filter_text, 10);
+    vid_pen = PEN_LINK;
+    ui_title_right(PANE_Y, BUF);
   }
   ui_divider(FOOT_Y, NULL, NULL);
 
@@ -310,10 +336,10 @@ void screen_select_file_display(char *dir, char *filter_text)
 
   if (copy_mode)
   {
-    strcpy(buf, "Copy ");
-    strncat(buf, source_filename, 12);
-    strcat(buf, ": find, press C");
-    ui_info(buf);
+    strcpy(BUF, "Copy ");
+    strncat(BUF, source_filename, 12);
+    strcat(BUF, ": find, press C");
+    ui_info(BUF);
   }
   else
     ui_info(NULL);
@@ -323,11 +349,22 @@ void screen_select_file_display(char *dir, char *filter_text)
   vid_flush();
 }
 
+/** A directory entry's color: folders end in a slash, links start with a plus */
+static uint8_t entry_pen(const char *entry)
+{
+  if (entry[0] && entry[strlen(entry) - 1] == '/')
+    return PEN_FOLDER;
+  if (entry[0] == '+')
+    return PEN_LINK;
+  return PEN_TEXT;
+}
+
 void screen_select_file_display_entry(uint8_t line, const char *entry, uint16_t entryType)
 {
   static char shown[ENTRY_W + 1];
 
   (void)entryType;
+  vid_pen = entry_pen(entry);
   if (strlen(entry) > ENTRY_W)
   {
     /* Longer than the column: keep the start and the end, which has the extension */
@@ -359,6 +396,7 @@ void screen_select_file_choose(char visibleEntries)
 
   if (visibleEntries == 0)
   {
+    vid_pen = PEN_EMPTY;
     vid_text(ENTRY_X, LIST_Y, "Nothing here.", ENTRY_W, true);
     bar_clear(false);
     return;
@@ -368,11 +406,18 @@ void screen_select_file_choose(char visibleEntries)
 
 void screen_select_file_display_long_filename(const char *entry)
 {
-  (void)entry;
+  /* select_display_long_filename() reads 64 bytes: a name that fills them was cut short */
+  if (strlen(entry) >= 64 - 2)
+  {
+    select_get_filename(255);
+    entry = response;
+  }
+  scroll_start(ENTRY_X, LIST_Y + bar_get(), ENTRY_W, entry, entry_pen(entry));
 }
 
 void screen_select_file_clear_long_filename(void)
 {
+  scroll_stop();
 }
 
 void screen_select_file_filter(void)
@@ -423,6 +468,7 @@ void screen_select_slot(const char *entry_data)
   static const FujiDirEntry *entry;
   static char *out;
   static char num[12];
+  static uint8_t col;
 
   ui_frame();
   ui_pane(PANE_Y, host_path(selected_host_name, path, 26));
@@ -435,33 +481,41 @@ void screen_select_slot(const char *entry_data)
   else
   {
     entry = (const FujiDirEntry *)entry_data;
-    ui_labelled(LIST_Y, "File", entry->filename);
+    col = ui_labelled(LIST_Y, "File", entry->filename);
 
     if (entry->size >= 10240UL)
     {
-      strcpy(buf, ui_num((entry->size + 1023) >> 10, num));
-      strcat(buf, "K");
+      strcpy(BUF, ui_num((entry->size + 1023) >> 10, num));
+      strcat(BUF, "K");
     }
     else
     {
-      strcpy(buf, ui_num(entry->size, num));
-      strcat(buf, " bytes");
+      strcpy(BUF, ui_num(entry->size, num));
+      strcat(BUF, " bytes");
     }
-    strcat(buf, "  ");
+    strcat(BUF, "  ");
 
     /* Years from 1970 */
     out = ui_num(1970 + entry->modified.year, num);
-    strcat(buf, out);
-    out = &buf[strlen(buf)];
+    strcat(BUF, out);
+    out = &BUF[strlen(BUF)];
     *out++ = '-';
     out = two(entry->modified.month, out);
     *out++ = '-';
     out = two(entry->modified.day, out);
     *out = 0;
-    ui_labelled(LIST_Y + 1, "Size", buf);
+    ui_labelled(LIST_Y + 1, "Size", BUF);
   }
 
   screen_hosts_and_devices_device_slots(PICK_DRIVES_Y, deviceSlots, deviceEnabled);
+  if (!create && strlen(entry->filename) > VID_COLS - col)
+  {
+    /* The name came cut short to leave room for its size and date: read it whole
+       (the directory is still open) */
+    fuji_set_directory_position(pos);
+    fuji_read_directory(255, 0, response);
+    scroll_start(col, LIST_Y, VID_COLS - col, response, PEN_TEXT);
+  }
   ui_info("Put it in which slot?");
   ui_hints(create ? "ENTER Create here" : "ENTER Read only  W Read/write",
            "E Eject  1-8 Slot", "BREAK Cancel");
@@ -531,7 +585,7 @@ void screen_set_wifi_display_ssid(char idx, SSIDInfo *ssid_info)
   ui_line(ENTRY_X, row, NULL);
   vid_text(ENTRY_X, row, ssid_info->ssid, 20, false);
 
-  /* Signal strength as solid blocks, then the dBm */
+  /* Signal strength as solid blocks, green to red, then the dBm */
   if (ssid_info->rssi > -55)
     level = 4;
   else if (ssid_info->rssi > -67)
@@ -540,10 +594,12 @@ void screen_set_wifi_display_ssid(char idx, SSIDInfo *ssid_info)
     level = 2;
   else
     level = 1;
+  vid_pen = level > 2 ? PEN_GOOD : level == 2 ? PEN_BUSY : PEN_BAD;
   for (idx = 0; idx < 4; idx++)
     vid_put(22 + idx, row, idx < level ? G_BLOCK : ' ');
   num[0] = '-';
   ui_num(ssid_info->rssi < 0 ? -ssid_info->rssi : ssid_info->rssi, &num[1]);
+  vid_pen = PEN_LABEL;
   vid_text(27, row, num, 4, false);
 
   vid_flush_rows(row, row);
@@ -551,7 +607,9 @@ void screen_set_wifi_display_ssid(char idx, SSIDInfo *ssid_info)
 
 void screen_set_wifi_select_network(uint8_t count)
 {
-  ui_line(ENTRY_X, LIST_Y + count, "<Type a network name>");
+  ui_line(ENTRY_X, LIST_Y + count, NULL);
+  vid_pen = PEN_LABEL;
+  vid_text(ENTRY_X, LIST_Y + count, "<Type a network name>", ENTRY_W, false);
   ui_info(count ? "Choose a network." : "No networks found.");
   ui_hints("ENTER Choose  R Look again", "BREAK Skip", NULL);
   bar_set(LIST_Y, BAR_X0, count + 1, 0);
@@ -576,7 +634,9 @@ void screen_connect_wifi(NetConfig *net_config)
   status_stale = true;
   ui_frame();
   ui_pane(PANE_Y, "Connecting to WiFi");
+  vid_pen = PEN_LABEL;
   ui_center(8, "Connecting to");
+  vid_pen = PEN_TEXT;
   ui_center(10, net_config->ssid);
   ui_info(NULL);
   ui_hints("BREAK Stop", NULL, NULL);
@@ -599,12 +659,12 @@ void screen_show_info_extended(bool printerEnabled, AdapterConfigExtended *acx)
   ui_labelled(LIST_Y + 6, "MAC", acx->sMacAddress);
   ui_labelled(LIST_Y + 7, "BSSID", acx->sBssid);
   ui_labelled(LIST_Y + 8, "Firmware", acx->fn_version);
-  strcpy(buf, GIT_VERSION);
+  strcpy(BUF, GIT_VERSION);
 #ifdef FNLIB_VERSION_FULL
-  strcat(buf, "  lib ");
-  strcat(buf, FNLIB_VERSION_FULL);
+  strcat(BUF, "  lib ");
+  strcat(BUF, FNLIB_VERSION_FULL);
 #endif
-  ui_labelled(LIST_Y + 9, "CONFIG", buf);
+  ui_labelled(LIST_Y + 9, "CONFIG", BUF);
   ui_info(NULL);
   ui_hints("S Change WiFi  R Reconnect", "K Card settings",
            "Any other key: back");
