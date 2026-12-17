@@ -51,7 +51,7 @@ A build must not leave files in the source tree. Intermediate output goes under 
   project rules go in the top-level `Makefile`.
 - Console directories (`arcadia`, `astrocade`, `atari-2600`, `atari5200`, `atari7800`, `channelf`,
   `coleco`, `intv`, `nes`, `o2`, `sms`, `studio2`): standalone CONFIGs, each with its own `Makefile`
-  and `README.md`. The top-level build and CI don't build them.
+  and `README.md`. CI builds the ones that need no fujinet-lib; the top-level build skips them.
 
 ## Design principles
 
