@@ -75,7 +75,7 @@ jobs:
     env:
       REPO: FujiNetWIFI/fujinet-firmware
       BRANCH: config-autorun
-      DEST: data/fs
+      DIRS: data/fs pico/roms
 
     steps:
       - uses: actions/checkout@v4
@@ -100,23 +100,24 @@ jobs:
         run: |
           git clone --depth 1 --filter=blob:none --sparse --branch master \
             "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" fw
-          git -C fw sparse-checkout set "$DEST"
+          git -C fw sparse-checkout set $DIRS
           git -C fw checkout -b "$BRANCH"
           while read -r src dst; do
-            cp "r2r/$src" "fw/$DEST/$dst"
+            cp "r2r/$src" "fw/$dst"
           done <<'EOF'
-          adam/config.ddp      adam/autorun.ddp
-          apple2/config.po     apple/autorun.po
-          atari/config.atr     atari/autorun.atr
-          c64/config.prg       iec/config.prg
-          coco/config.dsk      coco/autorun.dsk
-          dragon/config.vdk    dragon/autorund.vdk
-          dragon/AUTOLOAD.DWL  dragon/AUTOLOAD.DWL
-          dragon/LOGO.DWL      dragon/LOGO.DWL
-          dragon/STAGE2.DWL    dragon/STAGE2.DWL
-          dragon/CONFIG.DWL    dragon/CONFIG.DWL
-          msdos/config.img     msdos/autorun.img
-          model2/config.imd    model2/autorun.imd
+          adam/config.ddp      data/fs/adam/autorun.ddp
+          apple2/config.po     data/fs/apple/autorun.po
+          atari/config.atr     data/fs/atari/autorun.atr
+          c64/config.prg       data/fs/iec/config.prg
+          coco/config.dsk      data/fs/coco/autorun.dsk
+          dragon/config.vdk    data/fs/dragon/autorund.vdk
+          dragon/AUTOLOAD.DWL  data/fs/dragon/AUTOLOAD.DWL
+          dragon/LOGO.DWL      data/fs/dragon/LOGO.DWL
+          dragon/STAGE2.DWL    data/fs/dragon/STAGE2.DWL
+          dragon/CONFIG.DWL    data/fs/dragon/CONFIG.DWL
+          msdos/config.img     data/fs/msdos/autorun.img
+          model2/config.imd    data/fs/model2/autorun.imd
+          msxrom/config.rom    pico/roms/config-msx.rom
           EOF
 
       - name: Open or update the firmware PR
@@ -126,7 +127,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="[config] Update autorun images to CONFIG $(git rev-parse --short HEAD)"
-          git -C fw add "$DEST"
+          git -C fw add $DIRS
           git -C fw -c user.name='fujinet-config-bot[bot]' \
             -c user.email='347466050+fujinet-config-bot[bot]@users.noreply.github.com' \
             commit --allow-empty -q -m "$title"
