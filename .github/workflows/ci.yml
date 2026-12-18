@@ -157,8 +157,8 @@ jobs:
         run: |
           title="[config] Update autorun images to CONFIG $(git rev-parse --short HEAD)"
           git -C fw add $DIRS
-          git -C fw -c user.name='fujinet-config-bot[bot]' \
-            -c user.email='347466050+fujinet-config-bot[bot]@users.noreply.github.com' \
+          git -C fw -c user.name='${{ steps.app.outputs.app-slug }}[bot]' \
+            -c user.email='347466050+${{ steps.app.outputs.app-slug }}[bot]@users.noreply.github.com' \
             commit --allow-empty -q -m "$title"
           git -C fw push -q --force origin "$BRANCH"
 
