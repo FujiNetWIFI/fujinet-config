@@ -32,6 +32,10 @@ PLATFORMS += pmd85
 #   make FUJINET_LIB=<fujinet-lib checkout> trs80m1/r2r
 #PLATFORMS += trs80m1
 
+# Needs a fujinet-lib with the Challenger 1P card, not in a release yet:
+#   make FUJINET_LIB=<fujinet-lib checkout> osic1p/r2r
+#PLATFORMS += osic1p
+
 # You can run 'make <platform>' to build for a specific platform,
 # or 'make <platform>/<target>' for a platform-specific target.
 # Example shortcuts:
@@ -256,6 +260,16 @@ LDFLAGS_EXTRA_TRS80M1 = -lndos -pragma-define:CRT_TRIM_BSS=1 -pragma-define:REGI
 # CRT_TRIM_BSS also writes BSS to a file of zeros nothing needs
 trs80m1/executable-post::
 	rm -f $(R2R_PD)/$(PRODUCT_BASE)_BSS.bin
+
+########################################
+# Ohio Scientific Challenger 1P customization
+
+# config.bin is the card's boot image: its loader puts it at 1000h and runs
+# it, so it needs an 8K C1P (the card's RAM starts at 2000h and CONFIG, with
+# its data, is about 27K). The C stack is the top 768 bytes of RAM, under
+# 8000h, a good deal more than CONFIG has been seen to use, and the image
+# has to end below 7D00h.
+LDFLAGS_EXTRA_OSIC1P = --start-addr 0x1000 -Wl -D,__STACKSIZE__=0x300
 
 ########################################
 # MSX customization

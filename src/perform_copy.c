@@ -13,6 +13,9 @@ extern char source_filename[128];
 unsigned char copy_host_slot;
 char copySpec[256];
 
+/* "|" as a byte: cc65's osic1p target would send a "|" literal as $7D */
+static const char copy_separator[] = {0x7C, 0};
+
 extern bool copy_mode;
 
 void perform_copy(void)
@@ -30,7 +33,7 @@ void perform_copy(void)
     base = source_filename;
 
   strcpy(copySpec, source_path);
-  strcat(copySpec, "|");
+  strcat(copySpec, copy_separator);
   strcat(copySpec, path);
   strcat(copySpec, base);
 

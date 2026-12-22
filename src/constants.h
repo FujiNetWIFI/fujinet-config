@@ -16,6 +16,11 @@
 #define ENTRIES_PER_PAGE 17
 #elif defined(BUILD_TRS80M1)
 #define ENTRIES_PER_PAGE 10
+#elif defined(BUILD_OSIC1P)
+/* The list's lines depend on the screen layout CONFIG picks at run time. */
+extern unsigned char entries_per_page;
+#define ENTRIES_PER_PAGE entries_per_page
+#define ENTRIES_PER_PAGE_MAX 22
 #elif defined(BUILD_ATARI)
 /* 14, not 15. The file list occupies rows FILES_START_Y(6)..6+EPP-1 and
    the "Next Page" line sits at FILES_START_Y+EPP, which the directory
@@ -26,6 +31,10 @@
 #define ENTRIES_PER_PAGE 14
 #else
 #define ENTRIES_PER_PAGE 15
+#endif
+
+#ifndef ENTRIES_PER_PAGE_MAX
+#define ENTRIES_PER_PAGE_MAX ENTRIES_PER_PAGE
 #endif
 
 #if defined(BUILD_COCO) || defined(BUILD_ADAM)  \

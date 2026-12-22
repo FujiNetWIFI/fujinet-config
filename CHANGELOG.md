@@ -1,3 +1,7 @@
+## 2026-11-29
+
+* [Challenger 1P] - CONFIG for the FujiNet C1P card: hosts, drives, WiFi, Mount & Boot from slot 1, and the card's RAM, floppy, screen layout (24x24, 48x12, 32x28) and 630 color settings.
+
 ## 2026-11-27
 
 * [TRS-80 Model I] - CONFIG for the FujiNet Model I card: hosts, drives, WiFi, the card's RAM, disk and RS-232 settings, and Mount & Boot from slot 1.
