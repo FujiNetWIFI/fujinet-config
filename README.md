@@ -21,7 +21,7 @@ A push to `main` opens or updates a fujinet-firmware PR with the new images:
 | Platform | Image | In fujinet-firmware |
 |---|---|---|
 | Adam | `config.ddp` | `data/fs/adam/autorun.ddp` |
-| Apple II | `config.po` | `data/fs/apple/autorun.po` |
+| Apple II | `config.po`, `spboot.do` | `data/fs/apple/autorun.po`, `data/fs/apple/spboot.do` |
 | Arcadia 2001 | `config.bin` | `pico/roms/config-arcadia.bin` |
 | Atari | `config.atr` | `data/fs/atari/autorun.atr` |
 | Atari 2600 | `config.bin` | `pico/roms/config-atari-2600.bin` |
@@ -41,6 +41,9 @@ The Model II CONFIG runs under Pickles & Trout CP/M 2.2 and reaches the FujiNet 
 A; mounted images appear as drives through the
 [FujiNet CP/M driver](https://github.com/FozzTexx/fujinet-trs80-model2-driver). The H89 has its
 own notes in [`dist.h89/`](dist.h89/).
+
+`spboot.do` is a Disk II boot disk the firmware can put in its Disk II drive 1: booted from slot
+6, it finds the SmartPort card with the FujiNet on its chain and boots that card, as PR#n would.
 
 ## Game consoles
 

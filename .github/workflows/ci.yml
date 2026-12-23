@@ -129,6 +129,7 @@ jobs:
           done <<'EOF'
           adam/config.ddp      data/fs/adam/autorun.ddp
           apple2/config.po     data/fs/apple/autorun.po
+          apple2/spboot.do     data/fs/apple/spboot.do
           atari/config.atr     data/fs/atari/autorun.atr
           c64/config.prg       data/fs/iec/config.prg
           coco/config.dsk      data/fs/coco/autorun.dsk

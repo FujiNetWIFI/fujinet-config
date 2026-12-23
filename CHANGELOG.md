@@ -1,3 +1,7 @@
+## 2026-12-23
+
+* [Apple II] - `spboot.do`, a Disk II boot disk: booted from slot 6, it finds the SmartPort card with the FujiNet on its chain and boots that card, so a cold boot reaches CONFIG without Reset and PR#n.
+
 ## 2026-12-17
 
 * [ZX Spectrum] - L asks, then boots the game lobby from `apps.irata.online/zx-spectrum/lobby.rom` (`make LOBBY_HOST=<host> LOBBY_PATH=<path>` moves it).
