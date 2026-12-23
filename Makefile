@@ -185,6 +185,17 @@ apple2/disk-post::
 	ac -as $(BUILD_DISK) $(PRODUCT_BASE).SYSTEM < $(BUILD_EXEC)
 #	ac -p $(BUILD_DISK) $(PRODUCT_BASE).SYSTEM SYS 0x2000 < $(BUILD_EXEC)
 
+# The firmware puts this disk in its Disk II drive 1 to send a cold boot on to SmartPort.
+SPBOOT_SRC = src/apple2/spboot/spboot.s
+SPBOOT_CFG = src/apple2/spboot/spboot.cfg
+SPBOOT_DISK = r2r/apple2/spboot.do
+R2R_EXTRA_DEPS_APPLE2 := $(SPBOOT_DISK)
+
+$(SPBOOT_DISK): $(SPBOOT_SRC) $(SPBOOT_CFG) | $(R2R_PD)
+	mkdir -p $(BUILD_DIR)/apple2/spboot
+	ca65 -o $(BUILD_DIR)/apple2/spboot/spboot.o $(SPBOOT_SRC)
+	ld65 -C $(SPBOOT_CFG) -o $@ $(BUILD_DIR)/apple2/spboot/spboot.o
+
 ########################################
 # Atari customization
 
