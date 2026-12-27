@@ -92,6 +92,8 @@ unsigned char select_file_display(void)
   for (i = 0; i < ENTRIES_PER_PAGE; i++)
   {
     fuji_read_directory(DIR_MAX_LEN, 0, response);
+    // A name that fills the entry comes with no terminator.
+    response[DIR_MAX_LEN] = 0;
 #ifdef BUILD_ADAM
 #define FUDGE_OFFSET 2
 #else
