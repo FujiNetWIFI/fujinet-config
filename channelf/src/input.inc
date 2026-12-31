@@ -10,7 +10,8 @@
 ; Port 0 bit 6 additionally gates the hand controllers: it must be CLEAR for
 ; ports 1 and 4 to return them at all.
 ;
-; Console buttons on port 0: TIME $01, HOLD $02, MODE $04, START $08.
+; Console buttons on port 0: 1 TIME $01, 2 MODE $02, 3 HOLD $04, 4 START $08,
+; as the panel is marked. MAME has the names of $02 and $04 the wrong way round.
 ; Hand controller: right $01, left $02, down $04, up $08, twist CCW $10,
 ; twist CW $20, pull up $40, push down $80.
 ;
@@ -86,13 +87,13 @@ INSCAN:	CLR
 	NI 008H			; START: select
 	BNZ INSEL
 	LR A,2
-	NI 004H			; MODE: back
+	NI 002H			; MODE: back
 	BNZ INBK
 	LR A,2
 	NI 001H			; TIME: page up
 	BNZ INPU
 	LR A,2
-	NI 002H			; HOLD: page down
+	NI 004H			; HOLD: page down
 	BNZ INPD
 	LR A,0
 	NI 010H			; twist counter-clockwise: adapter info
