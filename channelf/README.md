@@ -48,10 +48,13 @@ is unambiguous, which is the only thing the user actually needs.
 |---|---|
 | stick up/down | move the cursor |
 | plunger (push down) or START | select |
-| MODE | back, or rename on the host list |
-| TIME / HOLD | page up / page down |
+| MODE (button 2) | back, or rename on the host list |
+| TIME / HOLD (buttons 1 and 3) | page up / page down |
 | twist counter-clockwise | adapter info |
 | twist clockwise | copy this file; in copy mode, copy into this folder |
+
+MODE and HOLD are the buttons marked so on the console. MAME has their names the
+wrong way round: its "HOLD (Button 2)" is MODE.
 
 ## Names and paths
 
