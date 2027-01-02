@@ -18,7 +18,7 @@ next payload. `path` and `src_spec` are the only copies in RAM.
 |---|---|
 | `config.asm` | header, start, the RAM map, the state dispatcher, the COMMAND menu, shared helpers |
 | `wifi.inc` | check / scan / pick / password / custom SSID / join |
-| `hosts.inc` | host slots: open, rename, keypad jump, copy destination; the game lobby |
+| `hosts.inc` | host slots: open, rename, keypad jump, copy destination; the game lobby's row |
 | `browse.inc` | the file browser: paging, descend and climb, filter, the long-name scroll |
 | `copy.inc` | host-to-host copy |
 | `info.inc` | adapter info (GET_ADAPTERCONFIG_EXTENDED) |
@@ -36,11 +36,11 @@ next payload. `path` and `src_spec` are the only copies in RAM.
 ## Controls
 
 The left button is the Master System's button 1, the right button is button 2, and `*` is
-Pause: it opens the screen's COMMAND menu. The keypad's shortcuts are the menu items' own.
+Pause: it opens the screen's COMMAND menu. The keypad has shortcuts of its own.
 
 | screen | stick | left | right | `*` menu | keypad |
 |---|---|---|---|---|---|
-| HOSTS | move | open host | WiFi setup | info, lobby, rename, WiFi | `1`-`8` open that slot, `9` rename, `0` lobby, `#` info |
+| HOSTS | move | open host / boot the lobby | WiFi setup | info, rename, WiFi | `1`-`8` open that slot, `9` rename, `0` lobby, `#` info |
 | HOSTS (copy) | move | pick destination | cancel copy | | `1`-`8` pick that slot |
 | FILES | move, left/right page | open folder / boot file | up a folder (at `/`: hosts) | filter, copy, hosts | `1` up, `4` filter, `5` copy, `#` hosts |
 | FILES (copy) | as above | open folder | up (at `/`: cancel copy) | copy here, cancel copy | `1` up (at `/`: pick another host), `5` copy here |
@@ -84,5 +84,4 @@ progress bar goes straight from 0 to 100 there; `BARTEST=1` shows it part-filled
 - Up a folder lands on page one of the parent.
 - Paging one past the end of an exactly full directory shows an empty page; up or left goes
   back.
-- The lobby is `/coleco/lobby.rom` on `ec.tnfs.io`, which is not there yet.
 - After a game boots, only a power cycle brings CONFIG back.

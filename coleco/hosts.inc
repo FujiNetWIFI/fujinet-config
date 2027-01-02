@@ -1,11 +1,14 @@
 ; hosts.inc -- the host slots, and (in copy livery) the copy's destination
-; picker; the GAME LOBBY action.
+; picker; the game lobby, on a row under the slots.
 ;
 ; Names are drawn straight out of the reply window. Nothing is kept but a
 ; byte of which slots are named, which stops fire mounting an empty one.
 
-; hosts_draw: the eight slots, the pointer on `cur`.
+; hosts_draw: the eight slots and, unless a copy is picking one, the
+; lobby's row; the pointer on `cur`.
 hosts_draw:
+        LD      A,1
+        LD      (layout_tall),A
         LD      HL,str_hosts
         LD      DE,str_leg_hosts
         LD      A,(copy_mode)
@@ -73,8 +76,19 @@ hd_next:
         LD      A,HOST_SLOTS            ; empty slots stay reachable:
         LD      (nrows),A               ; RENAME SLOT names them
         LD      (at_end),A
-        LD      A,(cur)
-        CP      HOST_SLOTS
+        LD      A,(copy_mode)
+        OR      A
+        JR      NZ,hd_cur
+        LD      A,LOBBY_ROW
+        CALL    list_row
+        LD      E,3
+        LD      HL,str_play_lobby
+        CALL    disp_str
+        LD      HL,nrows
+        INC     (HL)
+hd_cur: LD      A,(cur)
+        LD      HL,nrows
+        CP      (HL)
         JR      C,hd_sel
         XOR     A
         LD      (cur),A
@@ -144,6 +158,10 @@ eh_files:
 
 ; rename_host: slot `cur`'s name through the keyboard and back.
 rename_host:
+        LD      A,(cur)
+        CP      LOBBY_ROW               ; not a slot
+        LD      A,SND_ERROR
+        JP      Z,snd_play
         CALL    cmd_read_hosts
         JR      NC,rh_fetch
         LD      HL,str_ehosts
@@ -187,9 +205,9 @@ rh_draw:
         JP      hosts_draw              ; the keyboard had the screen
 
 host_menu_names:
-        DW      str_m_info,str_m_lobby,str_m_rename,str_m_wifi
+        DW      str_m_info,str_m_rename,str_m_wifi
 host_menu_events:
-        DB      EV_HASH,EV_KEY0,EV_KEY0+9,EV_BACK
+        DB      EV_HASH,EV_KEY0+9,EV_BACK
 
 ; st_hosts: the host list's event loop.
 st_hosts:
@@ -206,7 +224,7 @@ sh_loop:
         JR      NZ,sh_loop
         LD      HL,host_menu_names
         LD      DE,host_menu_events
-        LD      B,4
+        LD      B,3
         CALL    menu_pick
 sh_ev:  CP      EV_UP
         JR      NZ,sh_dn
@@ -221,6 +239,10 @@ sh_dn:  CP      EV_DOWN
 sh_fire:
         CP      EV_FIRE
         JR      NZ,sh_back
+        LD      A,(cur)
+        LD      C,STATE_LOBBY
+        CP      LOBBY_ROW
+        JR      Z,sh_state
         CALL    enter_host
         JR      sh_loop
 sh_back:
@@ -252,12 +274,12 @@ sh_keys:
         LD      (cur),A
         CALL    select_cur
         CALL    enter_host
-        JR      sh_loop
+        JP      sh_loop
 sh_actions:
         LD      B,A
         LD      A,(copy_mode)           ; none of these mid-copy
         OR      A
-        JR      NZ,sh_loop
+        JP      NZ,sh_loop
         LD      A,B
         LD      C,STATE_INFO
         CP      EV_HASH
@@ -276,7 +298,7 @@ sh_state:
 
 ; ---- the game lobby ----------------------------------------------------------
 ; Find the lobby's host among the slots, case-insensitively, or claim the
-; last slot for it; then boot the lobby from it.
+; first empty one for it, the last if none is; then boot the lobby from it.
 
 ; lobby_match: Z if the slot name at HL is the lobby's host, ignoring
 ; case.
@@ -315,6 +337,8 @@ lobby_go:
 lg_find:
         XOR     A
         LD      (tmp_a),A
+        LD      A,HOST_SLOTS-1
+        LD      (tmp_b),A               ; tmp_b = the slot to claim
 lg_slot:
         LD      A,(tmp_a)
         RRCA
@@ -324,12 +348,27 @@ lg_slot:
         LD      H,FN_REPLY/256
         CALL    lobby_match
         JR      Z,lg_mount
+        LD      A,(tmp_a)
+        RRCA
+        RRCA
+        RRCA
+        LD      L,A
+        LD      H,FN_REPLY/256
+        LD      A,(HL)
+        OR      A
+        JR      NZ,lg_next
+        LD      A,(tmp_b)               ; only the first empty one
+        CP      HOST_SLOTS-1
+        JR      NZ,lg_next
+        LD      A,(tmp_a)
+        LD      (tmp_b),A
+lg_next:
         LD      HL,tmp_a
         INC     (HL)
         LD      A,(HL)
         CP      HOST_SLOTS
         JR      C,lg_slot
-        LD      A,HOST_SLOTS-1          ; not there: claim the last slot
+        LD      A,(tmp_b)               ; not there
         LD      (tmp_a),A
         LD      HL,str_lobby_host
         CALL    cmd_write_host
@@ -364,6 +403,8 @@ st_lobby:
         CALL    lobby_go
         LD      A,120
         CALL    in_wait
+        LD      A,LOBBY_ROW
+        LD      (cur),A
         LD      A,STATE_HOSTS
         LD      (state),A
         RET

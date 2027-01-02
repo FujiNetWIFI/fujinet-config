@@ -28,7 +28,6 @@ str_filter:             DB      "FILTER",0
 str_network:            DB      "NETWORK",0
 str_password:           DB      "PASSWORD",0
 str_host_name:          DB      "HOST NAME",0
-str_m_lobby:            DB      "GAME LOBBY",0
 str_m_rename:           DB      "RENAME SLOT",0
 str_m_wifi:             DB      "WIFI SETUP",0
 str_m_copy:             DB      "COPY FILE",0
@@ -41,6 +40,7 @@ str_m_hosts             EQU     str_hosts
 ; prompts and results
 str_select_host:        DB      "SELECT A HOST.",0
 str_copy_to:            DB      "COPY TO WHICH HOST?",0
+str_play_lobby:         DB      "PLAY GAME LOBBY",0
 str_empty:              DB      "(EMPTY)",0
 str_no_matches:         DB      "(NO MATCHES)",0
 str_empty_rename:       DB      "EMPTY. * MENU, RENAME SLOT.",0
@@ -50,7 +50,7 @@ str_input_host:         DB      "INPUT THE HOST NAME.",0
 str_saving:             DB      "SAVING...",0
 str_finding_lobby:      DB      "FINDING LOBBY HOST...",0
 str_mounting_lobby:     DB      "MOUNTING LOBBY HOST...",0
-str_lobby_path:         DB      "/coleco/lobby.rom",0
+str_lobby_path:         DB      "/coleco/lobby.col",0
 str_select_file:        DB      "SELECT A FILE.",0
 str_select_filt:        DB      "SELECT A FILE. (FILTERED)",0
 str_pick_folder:        DB      "COPY: PICK A FOLDER.",0

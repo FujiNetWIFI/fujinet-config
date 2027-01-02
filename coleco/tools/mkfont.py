@@ -12,6 +12,7 @@ here. Tile numbers (disp.inc's T_* equates must match):
     05-06  top and bottom edge      07-08  left and right edge
     09     the pointer              0A-0B  bar caps, left and right
     0C-14  bar cells, 0-8 px filled 18     the splash triangle (own colour)
+    15-17  a dividing line: left end, right end, middle
     20-7F  the font, tile = ASCII
 """
 
@@ -25,6 +26,8 @@ PLACE = {
     0x04: [(0x09, 0, 0)],
     0x05: [(0x18, 0, 0)],
     0x08: [(0x0A, 0, 0), (0x0B, 1, 0)],
+    0x12: [(0x15, 0, 0), (0x16, 1, 0)],
+    0x13: [(0x17, 0, 0)],
 }
 for n in range(9):
     PLACE[0x09 + n] = [(0x0C + n, 0, 0)]

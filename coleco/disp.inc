@@ -2,9 +2,10 @@
 ;
 ; Every screen is a main window (rows 0-17, its title in the top border)
 ; over a message window (rows 18-23): a two-pixel white line with rounded
-; corners around a black field. Text is font.txt with tile = ASCII. The
-; selection is a pointer notched into a window's left edge; it blinks,
-; ticked once a frame from input.inc's frame poll.
+; corners around a black field. The hosts need a ninth row, so there the
+; two are one box with a line across row 19. Text is font.txt with tile =
+; ASCII. The selection is a pointer notched into a window's left edge; it
+; blinks, ticked once a frame from input.inc's frame poll.
 ;
 ; INVARIANT: never poll the frame flag (in_read, in_frames, in_wait)
 ; between setting a VRAM address and writing its data. Reading the status
@@ -23,6 +24,9 @@ T_CURSOR        EQU     09H             ; the left edge with the pointer
 T_CAPL          EQU     0AH             ; progress bar ends
 T_CAPR          EQU     0BH
 T_BAR0          EQU     0CH             ; bar cell, 0-8 px filled: +n
+T_TEEL          EQU     15H             ; the hosts' dividing line's ends
+T_TEER          EQU     16H
+T_MID           EQU     17H             ; and its middle
 T_TRI           EQU     18H             ; the splash pointer, yellow
 
 DISP_COLS       EQU     32
@@ -236,9 +240,10 @@ box_tiles:
         DB      T_TL,T_TOP,T_TR
         DB      T_LEFT,' ',T_RIGHT
         DB      T_BL,T_BOT,T_BR
+        DB      T_TEEL,T_MID,T_TEER
 
 ; box_row: one row of a box on row D from column E to column C; A = 0 for
-; the top, 1 between, 2 the bottom.
+; the top, 1 between, 2 the bottom, 3 a dividing line.
 box_row:
         LD      B,A
         ADD     A,A
@@ -313,11 +318,13 @@ wbx_kind:
         INC     (HL)
         JR      wbx_row
 
-; layout_show: the two windows, wiped in unless already up.
+; layout_show: the two windows, wiped in unless already up; if layout_tall
+; is set, which this clears, joined into the hosts' one box.
 layout_show:
+        CALL    cur_hide                ; its row may be about to change
         LD      A,(layout_up)
         OR      A
-        RET     NZ
+        JR      NZ,ly_join
         LD      DE,MAIN_TOP*256+0
         LD      BC,MAIN_BOT*256+DISP_COLS-1
         LD      A,1
@@ -328,7 +335,31 @@ layout_show:
         CALL    win_box
         LD      A,1
         LD      (layout_up),A
+ly_join:
+        LD      HL,join_kinds           ; only these three rows differ
+        LD      A,(layout_tall)
+        OR      A
+        JR      Z,ly_rows
+        LD      HL,join_kinds+3
+ly_rows:
+        XOR     A
+        LD      (layout_tall),A
+        LD      D,MAIN_BOT
+ly_row: LD      A,(HL)
+        INC     HL
+        PUSH    HL
+        LD      E,0
+        LD      C,DISP_COLS-1
+        CALL    box_row
+        POP     HL
+        INC     D
+        LD      A,D
+        CP      MAIN_BOT+3
+        JR      C,ly_row
         RET
+join_kinds:
+        DB      2,0,1                   ; two windows
+        DB      1,1,3                   ; one, divided
 
 ; layout_drop: something else took the screen.
 layout_drop:

@@ -44,8 +44,8 @@ for n = 0, 9 do KEYS[tostring(n)] = {pad, 1 << n} end
 local function glyph(b)
     if b >= 0x20 and b < 0x7F then return string.char(b) end
     if b == 0 then return " " end
-    if b >= 0x01 and b <= 0x04 then return "+" end
-    if b == 0x05 or b == 0x06 then return "-" end
+    if b >= 0x01 and b <= 0x04 or b == 0x15 or b == 0x16 then return "+" end
+    if b == 0x05 or b == 0x06 or b == 0x17 then return "-" end
     if b == 0x07 or b == 0x08 then return "|" end
     if b == 0x09 or b == 0x18 then return ">" end
     if b == 0x0A then return "[" end

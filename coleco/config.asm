@@ -32,6 +32,7 @@ HOST_SLOTS      EQU     8
 HOST_STRIDE     EQU     32              ; READ_HOST_SLOTS: 8 x 32 bytes
 LIST_TOP        EQU     2               ; lists sit on rows 2, 4, ... 16
 LIST_ROWS       EQU     8
+LOBBY_ROW       EQU     HOST_SLOTS      ; the hosts' ninth row, the lobby
 NAMELEN         EQU     30              ; listing width: columns 1-30
 CUT_LEN         EQU     NAMELEN-2       ; a listed name this long may be cut
 FULLLEN         EQU     120             ; re-read width for a full path
@@ -86,7 +87,8 @@ wb_y1           EQU     wb_x1+1
 wb_y            EQU     wb_y1+1
 wb_wipe         EQU     wb_y+1
 layout_up       EQU     wb_wipe+1
-host            EQU     layout_up+1     ; the mounted/browsed host slot
+layout_tall     EQU     layout_up+1     ; the next layout_show is the hosts'
+host            EQU     layout_tall+1   ; the mounted/browsed host slot
 src_host        EQU     host+1          ; copy: the source's host slot
 copy_mode       EQU     src_host+1      ; nonzero while a copy is marked
 cur             EQU     copy_mode+1     ; selected row on the page
